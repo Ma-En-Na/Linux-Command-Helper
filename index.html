@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Linux 命令助手</title>
+<title>命令行助手 · Command Helper</title>
 <style>
   :root{
     --bg:#0f1419; --panel:#1a2129; --panel2:#222b35; --line:#2e3945;
@@ -18,7 +18,7 @@
   }
   .wrap{max-width:1080px;margin:0 auto;padding:24px 20px 60px}
 
-  header.top{margin-bottom:18px}
+  header.top{margin-bottom:14px}
   header.top .top-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
   header.top h1{font-size:26px;letter-spacing:.5px}
   header.top h1 .term{color:var(--accent)}
@@ -31,6 +31,14 @@
   }
   .lang-btn:hover{color:var(--accent);border-color:var(--accent)}
   .lang-btn.active{background:var(--accent);border-color:var(--accent);color:#0d1117;font-weight:600}
+
+  .platforms{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 16px}
+  .platform-btn{
+    background:var(--panel);border:1px solid var(--line);color:var(--muted);
+    border-radius:10px;padding:8px 14px;font-size:13px;cursor:pointer;transition:.15s;font-weight:500;
+  }
+  .platform-btn:hover{color:var(--text);border-color:var(--accent)}
+  .platform-btn.active{background:var(--accent);border-color:var(--accent);color:#0d1117;font-weight:600}
 
   .panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
   .panel-title{font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.5px}
@@ -123,14 +131,16 @@
 
   <header class="top">
     <div class="top-row">
-      <h1><span class="term">$</span> <span id="appTitle">Linux 命令助手</span></h1>
+      <h1><span class="term">$</span> <span id="appTitle">命令行助手</span></h1>
       <div class="lang-switch">
         <button class="lang-btn active" data-lang="zh" type="button">中文</button>
         <button class="lang-btn" data-lang="en" type="button">EN</button>
       </div>
     </div>
-    <p id="appSubtitle">填写参数 → 自动填入命令模板；按分类浏览或关键词搜索常用 Linux / Shell 命令。</p>
+    <p id="appSubtitle">选择平台 → 填写参数 → 自动填入命令模板；按分类浏览或关键词搜索常用命令。</p>
   </header>
+
+  <div class="platforms" id="platforms"></div>
 
   <div class="params">
     <div class="panel-head">
@@ -174,7 +184,7 @@
   <div class="sticky">
     <div class="sticky-bar">
       <div class="search">
-        <input id="search" type="text" placeholder="搜索命令名、描述、关键词，如：复制、打包、grep、进程…">
+        <input id="search" type="text" placeholder="搜索命令名、描述、关键词…">
       </div>
       <div class="count" id="count"></div>
       <button class="toggle-btn" id="filterToggle" type="button" aria-expanded="true">收起筛选</button>
@@ -193,9 +203,9 @@
 <script>
 const I18N = {
   zh: {
-    title: 'Linux 命令助手',
-    heading: 'Linux 命令助手',
-    subtitle: '填写参数 → 自动填入命令模板；按分类浏览或关键词搜索常用 Linux / Shell 命令。',
+    title: '命令行助手',
+    heading: '命令行助手',
+    subtitle: '选择平台 → 填写参数 → 自动填入命令模板；按分类浏览或关键词搜索常用命令。',
     params: '参数',
     collapse: '折叠',
     expand: '展开',
@@ -207,7 +217,7 @@ const I18N = {
     hintDir2: '占位符 {dir2}',
     hintFile: '占位符 {file}',
     hintLang: '扩展名 {ext} · 运行命令 {run}',
-    searchPlaceholder: '搜索命令名、描述、关键词，如：复制、打包、grep、进程…',
+    searchPlaceholder: '搜索命令名、描述、关键词…',
     filterCollapse: '收起筛选',
     filterExpand: '展开筛选',
     all: '全部',
@@ -225,9 +235,9 @@ const I18N = {
     langNone: '通用 / 不指定'
   },
   en: {
-    title: 'Linux Command Helper',
-    heading: 'Linux Command Helper',
-    subtitle: 'Fill in parameters → templates update automatically; browse by category or search common Linux / Shell commands.',
+    title: 'Command Helper',
+    heading: 'Command Helper',
+    subtitle: 'Pick a platform → fill in parameters → templates update automatically; browse by category or search commands.',
     params: 'Parameters',
     collapse: 'Collapse',
     expand: 'Expand',
@@ -239,7 +249,7 @@ const I18N = {
     hintDir2: 'Placeholder {dir2}',
     hintFile: 'Placeholder {file}',
     hintLang: 'Extension {ext} · Run command {run}',
-    searchPlaceholder: 'Search by name, description, tags, e.g. copy, archive, grep, process…',
+    searchPlaceholder: 'Search by name, description, tags…',
     filterCollapse: 'Hide filters',
     filterExpand: 'Show filters',
     all: 'All',
@@ -258,100 +268,187 @@ const I18N = {
   }
 };
 
+const PLATFORMS = [
+  { key:'linux', label:{ zh:'Linux', en:'Linux' } },
+  { key:'unix',  label:{ zh:'Unix / macOS', en:'Unix / macOS' } },
+  { key:'cmd',   label:{ zh:'Windows CMD', en:'Windows CMD' } },
+  { key:'ps',    label:{ zh:'PowerShell', en:'PowerShell' } }
+];
+
 const CATEGORIES = [
-  { key:'file',    label:{ zh:'文件与目录',    en:'Files & Directories' } },
-  { key:'find',    label:{ zh:'查找与搜索',    en:'Find & Search' } },
-  { key:'archive', label:{ zh:'压缩打包',      en:'Archive & Compress' } },
-  { key:'text',    label:{ zh:'文本处理',      en:'Text Processing' } },
-  { key:'perm',    label:{ zh:'权限管理',      en:'Permissions' } },
-  { key:'process', label:{ zh:'进程与资源',    en:'Processes & Resources' } },
-  { key:'network', label:{ zh:'网络传输',      en:'Network' } },
-  { key:'dev',     label:{ zh:'开发与语言',    en:'Development & Languages' } },
-  { key:'git',     label:{ zh:'Git 版本控制',  en:'Git Version Control' } },
-  { key:'system',  label:{ zh:'系统信息',      en:'System Info' } }
+  { key:'file',    label:{ zh:'文件与目录',   en:'Files & Directories' } },
+  { key:'find',    label:{ zh:'查找与搜索',   en:'Find & Search' } },
+  { key:'archive', label:{ zh:'压缩打包',     en:'Archive & Compress' } },
+  { key:'text',    label:{ zh:'文本处理',     en:'Text Processing' } },
+  { key:'perm',    label:{ zh:'权限管理',     en:'Permissions' } },
+  { key:'process', label:{ zh:'进程与资源',   en:'Processes & Resources' } },
+  { key:'network', label:{ zh:'网络传输',     en:'Network' } },
+  { key:'dev',     label:{ zh:'开发与语言',   en:'Development & Languages' } },
+  { key:'git',     label:{ zh:'Git 版本控制', en:'Git Version Control' } },
+  { key:'system',  label:{ zh:'系统信息',     en:'System Info' } }
 ];
 
 const COMMANDS = [
-  { cat:'file', title:{zh:'列出目录内容', en:'List directory contents'}, cmd:'ls -lh {dir1}', desc:{zh:'以长格式、易读大小列出源目录下的文件与子目录。', en:'List files and subdirectories in the source directory in long format with human-readable sizes.'}, tags:{zh:['ls','列表','目录'], en:['ls','list','directory']} },
-  { cat:'file', title:{zh:'进入目录', en:'Change directory'}, cmd:'cd {dir1}', desc:{zh:'切换工作目录到指定目录。', en:'Switch the working directory to the specified directory.'}, tags:{zh:['cd','切换','进入'], en:['cd','switch','enter']} },
-  { cat:'file', title:{zh:'查看当前路径', en:'Show current path'}, cmd:'pwd', desc:{zh:'打印当前所在的工作目录绝对路径。', en:'Print the absolute path of the current working directory.'}, tags:{zh:['pwd','路径'], en:['pwd','path']} },
-  { cat:'file', title:{zh:'新建目录（含父目录）', en:'Create directory (with parents)'}, cmd:'mkdir -p {dir2}', desc:{zh:'递归创建目标目录，父目录不存在时一并创建。', en:'Create the target directory recursively, creating missing parent directories as well.'}, tags:{zh:['mkdir','创建','文件夹'], en:['mkdir','create','folder']} },
-  { cat:'file', title:{zh:'删除文件 / 目录', en:'Remove files / directories'}, cmd:'rm -rf {dir2}', desc:{zh:'强制递归删除目标目录及其全部内容，不可恢复。', en:'Forcefully and recursively delete the target directory and all its contents; irreversible.'}, tags:{zh:['rm','删除','移除'], en:['rm','delete','remove']}, danger:true },
-  { cat:'file', title:{zh:'复制文件到目标目录', en:'Copy file to target directory'}, cmd:'cp {dir1}/{file} {dir2}/', desc:{zh:'把源目录中的单个文件复制到目标目录下。', en:'Copy a single file from the source directory into the target directory.'}, tags:{zh:['cp','复制','copy'], en:['cp','copy','duplicate']} },
-  { cat:'file', title:{zh:'递归复制目录', en:'Copy directory recursively'}, cmd:'cp -r {dir1} {dir2}', desc:{zh:'整目录连同内容复制到目标位置。', en:'Copy an entire directory along with its contents to the target location.'}, tags:{zh:['cp','复制目录','copy'], en:['cp','copy directory','recursive']} },
-  { cat:'file', title:{zh:'移动 / 重命名文件', en:'Move / rename file'}, cmd:'mv {dir1}/{file} {dir2}/{file}', desc:{zh:'把文件移动到目标目录；若同目录下则为重命名。', en:'Move the file to the target directory; if in the same directory, it becomes a rename.'}, tags:{zh:['mv','移动','重命名'], en:['mv','move','rename']} },
-  { cat:'file', title:{zh:'新建空文件', en:'Create empty file'}, cmd:'touch {dir1}/{file}', desc:{zh:'创建一个空文件；文件已存在则更新其时间戳。', en:'Create an empty file; if it already exists, update its timestamp.'}, tags:{zh:['touch','新建','空文件'], en:['touch','create','empty file']} },
-  { cat:'file', title:{zh:'创建软链接（符号链接）', en:'Create symbolic link'}, cmd:'ln -s {dir1}/{file} {dir2}/{file}', desc:{zh:'为源文件创建符号链接，指向目标位置。', en:'Create a symbolic link for the source file pointing to the target location.'}, tags:{zh:['ln','链接','软链','shortcut'], en:['ln','link','symlink','shortcut']} },
-  { cat:'file', title:{zh:'查看目录占用大小', en:'Show directory size'}, cmd:'du -sh {dir1}', desc:{zh:'汇总显示源目录占用的磁盘空间大小。', en:'Show the total disk space used by the source directory.'}, tags:{zh:['du','大小','占用'], en:['du','size','usage']} },
-  { cat:'file', title:{zh:'目录内按大小排序', en:'Sort directory contents by size'}, cmd:'du -h {dir1} | sort -rh | head -20', desc:{zh:'列出目录内各项大小并从大到小排序，取前 20 项。', en:'List sizes of items in the directory sorted from largest to smallest, showing the top 20.'}, tags:{zh:['du','排序','大文件'], en:['du','sort','large files']} },
+  // ================= Linux / Unix 通用 =================
+  { platforms:['linux','unix'], cat:'file', title:{zh:'列出目录内容',en:'List directory contents'}, cmd:'ls -lh {dir1}', desc:{zh:'以长格式列出目录内容',en:'List directory contents in long format'}, tags:{zh:['ls','目录'],en:['ls','list']} },
+  { platforms:['linux','unix'], cat:'file', title:{zh:'进入目录',en:'Change directory'}, cmd:'cd {dir1}', desc:{zh:'切换工作目录',en:'Switch working directory'}, tags:{zh:['cd','切换'],en:['cd','switch']} },
+  { platforms:['linux','unix'], cat:'file', title:{zh:'查看当前路径',en:'Show current path'}, cmd:'pwd', desc:{zh:'打印当前工作目录',en:'Print current working directory'}, tags:{zh:['pwd','路径'],en:['pwd','path']} },
+  { platforms:['linux','unix'], cat:'file', title:{zh:'新建目录',en:'Create directory'}, cmd:'mkdir -p {dir2}', desc:{zh:'递归创建目录',en:'Create directory recursively'}, tags:{zh:['mkdir','创建'],en:['mkdir','create']} },
+  { platforms:['linux','unix'], cat:'file', title:{zh:'删除文件 / 目录',en:'Remove files / directories'}, cmd:'rm -rf {dir2}', desc:{zh:'强制递归删除，不可恢复',en:'Force recursive delete, irreversible'}, tags:{zh:['rm','删除'],en:['rm','delete']}, danger:true },
+  { platforms:['linux','unix'], cat:'file', title:{zh:'复制文件',en:'Copy file'}, cmd:'cp {dir1}/{file} {dir2}/', desc:{zh:'复制单个文件到目标目录',en:'Copy a file to target directory'}, tags:{zh:['cp','复制'],en:['cp','copy']} },
+  { platforms:['linux','unix'], cat:'file', title:{zh:'递归复制目录',en:'Copy directory recursively'}, cmd:'cp -r {dir1} {dir2}', desc:{zh:'整目录复制',en:'Copy entire directory'}, tags:{zh:['cp','复制目录'],en:['cp','copy dir']} },
+  { platforms:['linux','unix'], cat:'file', title:{zh:'移动 / 重命名',en:'Move / rename'}, cmd:'mv {dir1}/{file} {dir2}/{file}', desc:{zh:'移动文件或重命名',en:'Move file or rename'}, tags:{zh:['mv','移动'],en:['mv','move']} },
+  { platforms:['linux','unix'], cat:'file', title:{zh:'新建空文件',en:'Create empty file'}, cmd:'touch {dir1}/{file}', desc:{zh:'创建空文件',en:'Create empty file'}, tags:{zh:['touch','新建'],en:['touch','create']} },
+  { platforms:['linux','unix'], cat:'file', title:{zh:'查看目录大小',en:'Show directory size'}, cmd:'du -sh {dir1}', desc:{zh:'汇总显示目录占用',en:'Show total directory size'}, tags:{zh:['du','大小'],en:['du','size']} },
 
-  { cat:'find', title:{zh:'按文件名查找', en:'Find by filename'}, cmd:'find {dir1} -name "{file}"', desc:{zh:'在源目录下递归查找名称匹配的文件。', en:'Recursively search for files whose names match in the source directory.'}, tags:{zh:['find','查找','文件名'], en:['find','search','filename']} },
-  { cat:'find', title:{zh:'按扩展名查找文件', en:'Find files by extension'}, cmd:'find {dir1} -type f -name "*.{ext}"', desc:{zh:'按文件类型与语言扩展名查找所有匹配文件。', en:'Find all matching files by file type and language extension.'}, tags:{zh:['find','扩展名','类型'], en:['find','extension','type']} },
-  { cat:'find', title:{zh:'查找并删除临时文件', en:'Find and delete temp files'}, cmd:'find {dir1} -name "*.tmp" -delete', desc:{zh:'查找匹配的临时文件并直接删除。', en:'Find matching temporary files and delete them directly.'}, tags:{zh:['find','删除','tmp'], en:['find','delete','tmp']}, danger:true },
-  { cat:'find', title:{zh:'递归搜索文件内容', en:'Search file contents recursively'}, cmd:'grep -rn "{file}" {dir1}', desc:{zh:'在目录中递归查找包含关键词的行，显示文件名与行号。', en:'Recursively search the directory for lines containing the keyword, showing file names and line numbers.'}, tags:{zh:['grep','搜索','内容','文本'], en:['grep','search','content','text']} },
-  { cat:'find', title:{zh:'查找命令所在位置', en:'Locate command path'}, cmd:'which {lang}', desc:{zh:'查看某个可执行命令 / 解释器的安装路径。', en:'Show the installation path of an executable command / interpreter.'}, tags:{zh:['which','路径','命令'], en:['which','path','command']} },
-  { cat:'find', title:{zh:'数据库定位文件', en:'Locate file via database'}, cmd:'locate {file}', desc:{zh:'通过本地文件数据库快速定位文件路径（需 updatedb）。', en:'Quickly locate a file path using the local file database (requires updatedb).'}, tags:{zh:['locate','定位','快速'], en:['locate','find','fast']} },
+  { platforms:['linux','unix'], cat:'find', title:{zh:'按文件名查找',en:'Find by filename'}, cmd:'find {dir1} -name "{file}"', desc:{zh:'递归查找匹配文件',en:'Recursively find matching files'}, tags:{zh:['find','查找'],en:['find','search']} },
+  { platforms:['linux','unix'], cat:'find', title:{zh:'按扩展名查找',en:'Find by extension'}, cmd:'find {dir1} -type f -name "*.{ext}"', desc:{zh:'按扩展名查找文件',en:'Find files by extension'}, tags:{zh:['find','扩展名'],en:['find','extension']} },
+  { platforms:['linux','unix'], cat:'find', title:{zh:'递归搜索内容',en:'Search content recursively'}, cmd:'grep -rn "{file}" {dir1}', desc:{zh:'递归搜索包含关键词的行',en:'Recursively search lines containing keyword'}, tags:{zh:['grep','搜索'],en:['grep','search']} },
+  { platforms:['linux','unix'], cat:'find', title:{zh:'查找命令位置',en:'Locate command path'}, cmd:'which {lang}', desc:{zh:'查看命令安装路径',en:'Show command installation path'}, tags:{zh:['which','路径'],en:['which','path']} },
 
-  { cat:'archive', title:{zh:'打包并压缩为 tar.gz', en:'Archive and compress to tar.gz'}, cmd:'tar -czvf {dir2}/{file}.tar.gz {dir1}', desc:{zh:'把源目录打包并 gzip 压缩到目标目录。', en:'Package the source directory and gzip-compress it into the target directory.'}, tags:{zh:['tar','压缩','打包','gz'], en:['tar','compress','archive','gz']} },
-  { cat:'archive', title:{zh:'解压 tar.gz', en:'Extract tar.gz'}, cmd:'tar -xzvf {dir1}/{file}.tar.gz -C {dir2}', desc:{zh:'解压压缩包到目标目录。', en:'Extract the archive into the target directory.'}, tags:{zh:['tar','解压','extract'], en:['tar','extract','unzip']} },
-  { cat:'archive', title:{zh:'gzip 压缩单文件', en:'Gzip compress a file'}, cmd:'gzip {dir1}/{file}', desc:{zh:'原地压缩单个文件，生成 .gz 文件。', en:'Compress a single file in place, producing a .gz file.'}, tags:{zh:['gzip','压缩'], en:['gzip','compress']} },
-  { cat:'archive', title:{zh:'zip 打包目录', en:'Zip a directory'}, cmd:'zip -r {dir2}/{file}.zip {dir1}', desc:{zh:'递归把目录压缩为 zip 包。', en:'Recursively compress a directory into a zip archive.'}, tags:{zh:['zip','压缩','打包'], en:['zip','compress','archive']} },
-  { cat:'archive', title:{zh:'解压 zip', en:'Extract zip'}, cmd:'unzip {dir1}/{file}.zip -d {dir2}', desc:{zh:'解压 zip 包到指定目标目录。', en:'Extract a zip archive into the specified target directory.'}, tags:{zh:['unzip','解压'], en:['unzip','extract']} },
+  { platforms:['linux','unix'], cat:'archive', title:{zh:'打包为 tar.gz',en:'Archive to tar.gz'}, cmd:'tar -czvf {dir2}/{file}.tar.gz {dir1}', desc:{zh:'打包并 gzip 压缩',en:'Archive and gzip compress'}, tags:{zh:['tar','压缩'],en:['tar','compress']} },
+  { platforms:['linux','unix'], cat:'archive', title:{zh:'解压 tar.gz',en:'Extract tar.gz'}, cmd:'tar -xzvf {dir1}/{file}.tar.gz -C {dir2}', desc:{zh:'解压到目标目录',en:'Extract to target directory'}, tags:{zh:['tar','解压'],en:['tar','extract']} },
+  { platforms:['linux','unix'], cat:'archive', title:{zh:'zip 打包目录',en:'Zip a directory'}, cmd:'zip -r {dir2}/{file}.zip {dir1}', desc:{zh:'递归压缩为 zip',en:'Recursively compress to zip'}, tags:{zh:['zip','压缩'],en:['zip','compress']} },
+  { platforms:['linux','unix'], cat:'archive', title:{zh:'解压 zip',en:'Extract zip'}, cmd:'unzip {dir1}/{file}.zip -d {dir2}', desc:{zh:'解压 zip 到目录',en:'Extract zip to directory'}, tags:{zh:['unzip','解压'],en:['unzip','extract']} },
 
-  { cat:'text', title:{zh:'查看文件全部内容', en:'Show entire file'}, cmd:'cat {dir1}/{file}', desc:{zh:'输出文件全部内容到终端。', en:'Output the entire contents of the file to the terminal.'}, tags:{zh:['cat','查看','内容'], en:['cat','view','content']} },
-  { cat:'text', title:{zh:'分页查看文件', en:'Page through a file'}, cmd:'less {dir1}/{file}', desc:{zh:'分页浏览大文件，支持上下翻页与搜索。', en:'Browse large files page by page, with scrolling and search.'}, tags:{zh:['less','分页','查看'], en:['less','paging','view']} },
-  { cat:'text', title:{zh:'查看文件头部 N 行', en:'Show first N lines'}, cmd:'head -n 20 {dir1}/{file}', desc:{zh:'显示文件前 20 行。', en:'Display the first 20 lines of the file.'}, tags:{zh:['head','头部','行'], en:['head','first lines']} },
-  { cat:'text', title:{zh:'实时跟踪文件尾部', en:'Follow file tail in real time'}, cmd:'tail -f {dir1}/{file}', desc:{zh:'持续监视文件新增内容，常用于查看日志。', en:'Continuously monitor newly appended content, commonly used for logs.'}, tags:{zh:['tail','日志','跟踪'], en:['tail','log','follow']} },
-  { cat:'text', title:{zh:'统计行数 / 词数 / 字节', en:'Count lines / words / bytes'}, cmd:'wc -l {dir1}/{file}', desc:{zh:'统计文件的行数（-l）、词数与字节数。', en:'Count lines (-l), words, and bytes of the file.'}, tags:{zh:['wc','统计','行数'], en:['wc','count','lines']} },
-  { cat:'text', title:{zh:'排序并去重', en:'Sort and deduplicate'}, cmd:'sort {dir1}/{file} | uniq', desc:{zh:'对文件内容排序后去除相邻重复行。', en:'Sort the file contents and remove adjacent duplicate lines.'}, tags:{zh:['sort','uniq','去重'], en:['sort','uniq','deduplicate']} },
-  { cat:'text', title:{zh:'按分隔符提取列', en:'Extract columns by delimiter'}, cmd:'cut -d: -f1 {dir1}/{file}', desc:{zh:'以冒号为分隔符提取第一列内容。', en:'Extract the first column using colon as the delimiter.'}, tags:{zh:['cut','列','提取'], en:['cut','column','extract']} },
-  { cat:'text', title:{zh:'批量替换文本（原地）', en:'Replace text in place'}, cmd:"sed -i 's/旧词/新词/g' {dir1}/{file}", desc:{zh:'在文件内全局替换「旧词」为「新词」。', en:'Globally replace "old word" with "new word" in the file.'}, tags:{zh:['sed','替换','编辑'], en:['sed','replace','edit']}, danger:true },
-  { cat:'text', title:{zh:'对比两个文件差异', en:'Compare two files'}, cmd:'diff {dir1}/{file} {dir2}/{file}', desc:{zh:'逐行比较两个文件的不同之处。', en:'Compare two files line by line.'}, tags:{zh:['diff','对比','差异'], en:['diff','compare','difference']} },
+  { platforms:['linux','unix'], cat:'text', title:{zh:'查看文件内容',en:'Show file content'}, cmd:'cat {dir1}/{file}', desc:{zh:'输出全部内容',en:'Output entire content'}, tags:{zh:['cat','查看'],en:['cat','view']} },
+  { platforms:['linux','unix'], cat:'text', title:{zh:'分页查看',en:'Page through file'}, cmd:'less {dir1}/{file}', desc:{zh:'分页浏览大文件',en:'Browse large files page by page'}, tags:{zh:['less','分页'],en:['less','paging']} },
+  { platforms:['linux','unix'], cat:'text', title:{zh:'查看头部',en:'Show head'}, cmd:'head -n 20 {dir1}/{file}', desc:{zh:'显示前 20 行',en:'Show first 20 lines'}, tags:{zh:['head','头部'],en:['head','first']} },
+  { platforms:['linux','unix'], cat:'text', title:{zh:'实时跟踪尾部',en:'Follow tail'}, cmd:'tail -f {dir1}/{file}', desc:{zh:'持续监视新增内容',en:'Continuously monitor new content'}, tags:{zh:['tail','日志'],en:['tail','log']} },
+  { platforms:['linux','unix'], cat:'text', title:{zh:'统计行数',en:'Count lines'}, cmd:'wc -l {dir1}/{file}', desc:{zh:'统计文件行数',en:'Count file lines'}, tags:{zh:['wc','统计'],en:['wc','count']} },
+  { platforms:['linux','unix'], cat:'text', title:{zh:'排序去重',en:'Sort and deduplicate'}, cmd:'sort {dir1}/{file} | uniq', desc:{zh:'排序后去除相邻重复行',en:'Sort and remove adjacent duplicates'}, tags:{zh:['sort','去重'],en:['sort','uniq']} },
+  { platforms:['linux','unix'], cat:'text', title:{zh:'对比文件差异',en:'Compare files'}, cmd:'diff {dir1}/{file} {dir2}/{file}', desc:{zh:'逐行比较两个文件',en:'Compare two files line by line'}, tags:{zh:['diff','对比'],en:['diff','compare']} },
 
-  { cat:'perm', title:{zh:'赋予可执行权限', en:'Make executable'}, cmd:'chmod +x {dir1}/{file}', desc:{zh:'给脚本 / 二进制文件添加可执行权限。', en:'Add execute permission to a script / binary file.'}, tags:{zh:['chmod','权限','执行'], en:['chmod','permission','execute']} },
-  { cat:'perm', title:{zh:'递归设置目录权限', en:'Set directory permissions recursively'}, cmd:'chmod -R 755 {dir1}', desc:{zh:'递归设置目录及其内容权限为 755。', en:'Recursively set permissions of the directory and its contents to 755.'}, tags:{zh:['chmod','递归','权限'], en:['chmod','recursive','permission']} },
-  { cat:'perm', title:{zh:'修改文件所有者', en:'Change file owner'}, cmd:'sudo chown user:group {dir1}/{file}', desc:{zh:'用管理员权限修改文件所属用户与用户组。', en:'Change the owning user and group of a file with admin privileges.'}, tags:{zh:['chown','所有者','用户组'], en:['chown','owner','group']} },
-  { cat:'perm', title:{zh:'提权执行命令', en:'Run command with sudo'}, cmd:'sudo {run} {dir1}/{file}', desc:{zh:'以 root 权限运行当前语言的脚本。', en:"Run the current language's script with root privileges."}, tags:{zh:['sudo','提权','管理员'], en:['sudo','root','admin']} },
+  { platforms:['linux','unix'], cat:'perm', title:{zh:'赋予可执行权限',en:'Make executable'}, cmd:'chmod +x {dir1}/{file}', desc:{zh:'添加可执行权限',en:'Add execute permission'}, tags:{zh:['chmod','权限'],en:['chmod','permission']} },
+  { platforms:['linux','unix'], cat:'perm', title:{zh:'修改文件所有者',en:'Change file owner'}, cmd:'sudo chown user:group {dir1}/{file}', desc:{zh:'修改所属用户与用户组',en:'Change owning user and group'}, tags:{zh:['chown','所有者'],en:['chown','owner']} },
 
-  { cat:'process', title:{zh:'查找相关进程', en:'Find related processes'}, cmd:'ps aux | grep {lang}', desc:{zh:'列出进程并过滤出与当前语言 / 程序相关的进程。', en:'List processes and filter those related to the current language / program.'}, tags:{zh:['ps','进程','grep'], en:['ps','process','grep']} },
-  { cat:'process', title:{zh:'实时资源监控', en:'Real-time resource monitor'}, cmd:'top', desc:{zh:'动态查看 CPU、内存占用与进程列表（q 退出）。', en:'Dynamically view CPU, memory usage, and process list (press q to quit).'}, tags:{zh:['top','监控','CPU','内存'], en:['top','monitor','cpu','memory']} },
-  { cat:'process', title:{zh:'强制结束进程', en:'Force kill a process'}, cmd:'kill -9 <PID>', desc:{zh:'按进程号强制终止指定进程。', en:'Forcefully terminate the specified process by PID.'}, tags:{zh:['kill','结束','进程'], en:['kill','terminate','process']}, danger:true },
-  { cat:'process', title:{zh:'后台运行并脱离终端', en:'Run in background detached'}, cmd:'nohup {run} {dir1}/{file} &', desc:{zh:'后台运行脚本，关闭终端后进程不中断，输出写入 nohup.out。', en:'Run the script in the background so it survives terminal close; output goes to nohup.out.'}, tags:{zh:['nohup','后台','&'], en:['nohup','background','detach']} },
-  { cat:'process', title:{zh:'查看内存使用', en:'Show memory usage'}, cmd:'free -h', desc:{zh:'以易读格式查看系统内存与交换分区占用。', en:'View system memory and swap usage in human-readable format.'}, tags:{zh:['free','内存'], en:['free','memory']} },
-  { cat:'process', title:{zh:'查看磁盘分区占用', en:'Show disk usage'}, cmd:'df -h', desc:{zh:'查看各磁盘分区的容量、已用与可用空间。', en:'View capacity, used, and available space of each disk partition.'}, tags:{zh:['df','磁盘','空间'], en:['df','disk','space']} },
+  { platforms:['linux','unix'], cat:'process', title:{zh:'查找相关进程',en:'Find related processes'}, cmd:'ps aux | grep {lang}', desc:{zh:'过滤相关进程',en:'Filter related processes'}, tags:{zh:['ps','进程'],en:['ps','process']} },
+  { platforms:['linux','unix'], cat:'process', title:{zh:'实时资源监控',en:'Real-time monitor'}, cmd:'top', desc:{zh:'查看 CPU 与内存占用',en:'View CPU and memory usage'}, tags:{zh:['top','监控'],en:['top','monitor']} },
+  { platforms:['linux','unix'], cat:'process', title:{zh:'强制结束进程',en:'Force kill process'}, cmd:'kill -9 <PID>', desc:{zh:'按进程号强制终止',en:'Force terminate by PID'}, tags:{zh:['kill','结束'],en:['kill','terminate']}, danger:true },
+  { platforms:['linux','unix'], cat:'process', title:{zh:'后台运行',en:'Run in background'}, cmd:'nohup {run} {dir1}/{file} &', desc:{zh:'脱离终端后台运行',en:'Run detached in background'}, tags:{zh:['nohup','后台'],en:['nohup','background']} },
 
-  { cat:'network', title:{zh:'查看本机 IP 地址', en:'Show local IP addresses'}, cmd:'ip addr', desc:{zh:'列出所有网卡的 IP 地址与网络状态。', en:'List IP addresses and network status of all interfaces.'}, tags:{zh:['ip','地址','网卡'], en:['ip','address','interface']} },
-  { cat:'network', title:{zh:'测试网络连通性', en:'Test network connectivity'}, cmd:'ping 8.8.8.8', desc:{zh:'向目标地址发送 ICMP 包测试连通性（Ctrl+C 停止）。', en:'Send ICMP packets to the target to test connectivity (Ctrl+C to stop).'}, tags:{zh:['ping','连通'], en:['ping','connectivity']} },
-  { cat:'network', title:{zh:'wget 下载文件', en:'Download with wget'}, cmd:'wget -O {dir2}/{file} <URL>', desc:{zh:'从指定 URL 下载文件并保存到目标目录。', en:'Download a file from a URL and save it to the target directory.'}, tags:{zh:['wget','下载'], en:['wget','download']} },
-  { cat:'network', title:{zh:'curl 请求 / 下载', en:'curl request / download'}, cmd:'curl -O {dir1}/{file}', desc:{zh:'发起 HTTP 请求；-O 按原名保存远程文件。', en:'Make an HTTP request; -O saves the remote file under its original name.'}, tags:{zh:['curl','请求','下载'], en:['curl','request','download']} },
-  { cat:'network', title:{zh:'查看监听端口', en:'Show listening ports'}, cmd:'ss -tlnp', desc:{zh:'列出 TCP 监听端口及对应进程。', en:'List TCP listening ports and their processes.'}, tags:{zh:['ss','端口','监听','netstat'], en:['ss','port','listen','netstat']} },
-  { cat:'network', title:{zh:'scp 远程拷贝文件', en:'Remote copy with scp'}, cmd:'scp {dir1}/{file} user@host:{dir2}/', desc:{zh:'通过 SSH 在本地与远程主机之间复制文件。', en:'Copy files between local and remote hosts over SSH.'}, tags:{zh:['scp','远程','复制'], en:['scp','remote','copy']} },
-  { cat:'network', title:{zh:'rsync 同步目录', en:'Sync directories with rsync'}, cmd:'rsync -avz {dir1}/ {dir2}/', desc:{zh:'增量同步两个目录，保留属性并压缩传输。', en:'Incrementally sync two directories, preserving attributes and compressing transfers.'}, tags:{zh:['rsync','同步','备份'], en:['rsync','sync','backup']} },
-  { cat:'network', title:{zh:'SSH 登录远程主机', en:'SSH into remote host'}, cmd:'ssh user@host', desc:{zh:'通过 SSH 连接到远程服务器。', en:'Connect to a remote server over SSH.'}, tags:{zh:['ssh','远程','登录'], en:['ssh','remote','login']} },
+  { platforms:['linux','unix'], cat:'network', title:{zh:'测试连通性',en:'Test connectivity'}, cmd:'ping 8.8.8.8', desc:{zh:'发送 ICMP 包测试',en:'Send ICMP packets to test'}, tags:{zh:['ping','连通'],en:['ping','connectivity']} },
+  { platforms:['linux','unix'], cat:'network', title:{zh:'curl 下载',en:'Download with curl'}, cmd:'curl -O {dir1}/{file}', desc:{zh:'按原名保存远程文件',en:'Save remote file under original name'}, tags:{zh:['curl','下载'],en:['curl','download']} },
+  { platforms:['linux','unix'], cat:'network', title:{zh:'SSH 登录',en:'SSH login'}, cmd:'ssh user@host', desc:{zh:'连接远程服务器',en:'Connect to remote server'}, tags:{zh:['ssh','远程'],en:['ssh','remote']} },
 
-  { cat:'dev', title:{zh:'运行当前语言脚本', en:'Run current language script'}, cmd:'{run} {dir1}/{file}', desc:{zh:'用对应解释器 / 运行器执行源文件。', en:'Execute the source file with the corresponding interpreter / runner.'}, tags:{zh:['run','运行','执行'], en:['run','execute']} },
-  { cat:'dev', title:{zh:'编译 C 程序', en:'Compile C program'}, cmd:'gcc {dir1}/{file} -o {dir2}/main', desc:{zh:'用 gcc 编译 C 源文件，输出可执行文件 main。', en:'Compile a C source file with gcc, producing executable main.'}, tags:{zh:['gcc','编译','C'], en:['gcc','compile','c']} },
-  { cat:'dev', title:{zh:'编译 C++ 程序', en:'Compile C++ program'}, cmd:'g++ {dir1}/{file} -o {dir2}/main', desc:{zh:'用 g++ 编译 C++ 源文件，输出可执行文件 main。', en:'Compile a C++ source file with g++, producing executable main.'}, tags:{zh:['g++','编译','C++'], en:['g++','compile','cpp']} },
-  { cat:'dev', title:{zh:'Python 安装依赖包', en:'Install Python package'}, cmd:'pip install {file}', desc:{zh:'用 pip 安装指定的 Python 包（建议进入虚拟环境）。', en:'Install the specified Python package with pip (a virtual environment is recommended).'}, tags:{zh:['pip','安装','依赖'], en:['pip','install','dependency']} },
-  { cat:'dev', title:{zh:'Go 直接运行源码', en:'Run Go source directly'}, cmd:'go run {dir1}/{file}', desc:{zh:'编译并直接运行 Go 源文件。', en:'Compile and run a Go source file directly.'}, tags:{zh:['go','运行'], en:['go','run']} },
-  { cat:'dev', title:{zh:'Node 运行 JS 脚本', en:'Run JS with Node'}, cmd:'node {dir1}/{file}', desc:{zh:'用 Node.js 执行 JavaScript 文件。', en:'Execute a JavaScript file with Node.js.'}, tags:{zh:['node','js','运行'], en:['node','js','run']} },
+  { platforms:['linux','unix'], cat:'dev', title:{zh:'运行当前语言脚本',en:'Run current language script'}, cmd:'{run} {dir1}/{file}', desc:{zh:'用对应解释器执行源文件',en:'Execute source with corresponding interpreter'}, tags:{zh:['run','运行'],en:['run','execute']} },
+  { platforms:['linux','unix'], cat:'dev', title:{zh:'编译 C 程序',en:'Compile C program'}, cmd:'gcc {dir1}/{file} -o {dir2}/main', desc:{zh:'用 gcc 编译 C 源文件',en:'Compile C source with gcc'}, tags:{zh:['gcc','编译'],en:['gcc','compile']} },
 
-  { cat:'git', title:{zh:'克隆远程仓库', en:'Clone remote repository'}, cmd:'git clone <URL> {dir2}', desc:{zh:'把远程仓库克隆到目标目录。', en:'Clone a remote repository into the target directory.'}, tags:{zh:['git','clone','克隆'], en:['git','clone']} },
-  { cat:'git', title:{zh:'查看工作区状态', en:'Show working tree status'}, cmd:'git status', desc:{zh:'查看当前分支改动、暂存与未跟踪文件。', en:'View current branch changes, staged files, and untracked files.'}, tags:{zh:['git','status','状态'], en:['git','status','state']} },
-  { cat:'git', title:{zh:'暂存并提交', en:'Stage and commit'}, cmd:'git add . && git commit -m "message"', desc:{zh:'暂存全部改动并提交，message 处填写提交说明。', en:'Stage all changes and commit; replace message with your commit message.'}, tags:{zh:['git','add','commit','提交'], en:['git','add','commit']} },
-  { cat:'git', title:{zh:'推送到远程分支', en:'Push to remote branch'}, cmd:'git push', desc:{zh:'把本地提交推送到已配置的远程分支。', en:'Push local commits to the configured remote branch.'}, tags:{zh:['git','push','推送'], en:['git','push']} },
-  { cat:'git', title:{zh:'拉取远程更新', en:'Pull remote updates'}, cmd:'git pull', desc:{zh:'拉取远程分支最新提交并合并到本地。', en:'Fetch the latest commits from the remote branch and merge them locally.'}, tags:{zh:['git','pull','拉取'], en:['git','pull']} },
-  { cat:'git', title:{zh:'查看提交日志', en:'Show commit log'}, cmd:'git log --oneline', desc:{zh:'以单行简洁形式查看提交历史。', en:'View commit history in a compact one-line format.'}, tags:{zh:['git','log','历史'], en:['git','log','history']} },
+  { platforms:['linux','unix','cmd','ps'], cat:'git', title:{zh:'查看工作区状态',en:'Show working tree status'}, cmd:'git status', desc:{zh:'查看当前分支改动',en:'View current branch changes'}, tags:{zh:['git','状态'],en:['git','status']} },
+  { platforms:['linux','unix','cmd','ps'], cat:'git', title:{zh:'暂存并提交',en:'Stage and commit'}, cmd:'git add . && git commit -m "message"', desc:{zh:'暂存全部改动并提交',en:'Stage all changes and commit'}, tags:{zh:['git','提交'],en:['git','commit']} },
+  { platforms:['linux','unix','cmd','ps'], cat:'git', title:{zh:'推送到远程',en:'Push to remote'}, cmd:'git push', desc:{zh:'推送本地提交',en:'Push local commits'}, tags:{zh:['git','推送'],en:['git','push']} },
+  { platforms:['linux','unix','cmd','ps'], cat:'git', title:{zh:'拉取远程更新',en:'Pull remote updates'}, cmd:'git pull', desc:{zh:'拉取并合并远程提交',en:'Fetch and merge remote commits'}, tags:{zh:['git','拉取'],en:['git','pull']} },
 
-  { cat:'system', title:{zh:'查看内核 / 系统信息', en:'Show kernel / system info'}, cmd:'uname -a', desc:{zh:'输出内核版本、架构与操作系统等完整信息。', en:'Output full information such as kernel version, architecture, and OS.'}, tags:{zh:['uname','系统','内核'], en:['uname','system','kernel']} },
-  { cat:'system', title:{zh:'当前登录用户', en:'Current user'}, cmd:'whoami', desc:{zh:'显示当前生效的用户名。', en:'Show the currently effective username.'}, tags:{zh:['whoami','用户'], en:['whoami','user']} },
-  { cat:'system', title:{zh:'查看当前时间', en:'Show current time'}, cmd:'date', desc:{zh:'显示系统当前日期与时间。', en:"Display the system's current date and time."}, tags:{zh:['date','时间'], en:['date','time']} },
-  { cat:'system', title:{zh:'查看环境变量', en:'Show environment variables'}, cmd:'env', desc:{zh:'列出当前 shell 的全部环境变量。', en:'List all environment variables of the current shell.'}, tags:{zh:['env','环境变量'], en:['env','environment']} },
-  { cat:'system', title:{zh:'查看历史命令', en:'Show command history'}, cmd:'history', desc:{zh:'列出当前会话执行过的命令历史。', en:'List the command history of the current session.'}, tags:{zh:['history','历史'], en:['history','history']} },
-  { cat:'system', title:{zh:'查看当前 Shell', en:'Show current shell'}, cmd:'echo $SHELL', desc:{zh:'输出当前默认 Shell 的路径。', en:'Output the path of the current default shell.'}, tags:{zh:['echo','shell'], en:['echo','shell']} }
+  { platforms:['linux','unix'], cat:'system', title:{zh:'查看系统信息',en:'Show system info'}, cmd:'uname -a', desc:{zh:'输出内核与系统信息',en:'Output kernel and system info'}, tags:{zh:['uname','系统'],en:['uname','system']} },
+  { platforms:['linux','unix'], cat:'system', title:{zh:'当前登录用户',en:'Current user'}, cmd:'whoami', desc:{zh:'显示当前用户名',en:'Show current username'}, tags:{zh:['whoami','用户'],en:['whoami','user']} },
+  { platforms:['linux','unix'], cat:'system', title:{zh:'查看当前时间',en:'Show current time'}, cmd:'date', desc:{zh:'显示系统日期与时间',en:'Show system date and time'}, tags:{zh:['date','时间'],en:['date','time']} },
+  { platforms:['linux','unix'], cat:'system', title:{zh:'查看环境变量',en:'Show environment variables'}, cmd:'env', desc:{zh:'列出环境变量',en:'List environment variables'}, tags:{zh:['env','环境变量'],en:['env','environment']} },
+
+  // ================= Linux 特有 =================
+  { platforms:['linux'], cat:'network', title:{zh:'查看监听端口',en:'Show listening ports'}, cmd:'ss -tlnp', desc:{zh:'列出 TCP 监听端口及进程',en:'List TCP listening ports and processes'}, tags:{zh:['ss','端口'],en:['ss','port']} },
+  { platforms:['linux'], cat:'network', title:{zh:'查看本机 IP',en:'Show local IP'}, cmd:'ip addr', desc:{zh:'列出网卡 IP 与状态',en:'List interface IPs and status'}, tags:{zh:['ip','网卡'],en:['ip','interface']} },
+  { platforms:['linux'], cat:'process', title:{zh:'查看服务状态',en:'Check service status'}, cmd:'systemctl status <service>', desc:{zh:'查看 systemd 服务状态',en:'Check systemd service status'}, tags:{zh:['systemctl','服务'],en:['systemctl','service']} },
+  { platforms:['linux'], cat:'process', title:{zh:'查看系统日志',en:'View system logs'}, cmd:'journalctl -xe', desc:{zh:'查看最近系统日志',en:'View recent system logs'}, tags:{zh:['journalctl','日志'],en:['journalctl','log']} },
+  { platforms:['linux'], cat:'process', title:{zh:'查看内存使用',en:'Show memory usage'}, cmd:'free -h', desc:{zh:'查看内存与交换分区',en:'View memory and swap usage'}, tags:{zh:['free','内存'],en:['free','memory']} },
+
+  // ================= Unix / macOS 特有 =================
+  { platforms:['unix'], cat:'file', title:{zh:'打开文件 / 目录',en:'Open file / folder'}, cmd:'open {dir1}/{file}', desc:{zh:'用默认程序打开',en:'Open with default app'}, tags:{zh:['open','打开'],en:['open','launch']} },
+  { platforms:['unix'], cat:'file', title:{zh:'复制到剪贴板',en:'Copy to clipboard'}, cmd:'pbcopy < {dir1}/{file}', desc:{zh:'把文件内容写入剪贴板',en:'Write file content to clipboard'}, tags:{zh:['pbcopy','剪贴板'],en:['pbcopy','clipboard']} },
+  { platforms:['unix'], cat:'file', title:{zh:'粘贴剪贴板',en:'Paste clipboard'}, cmd:'pbpaste', desc:{zh:'输出剪贴板内容',en:'Output clipboard content'}, tags:{zh:['pbpaste','剪贴板'],en:['pbpaste','clipboard']} },
+  { platforms:['unix'], cat:'find', title:{zh:'Spotlight 搜索',en:'Spotlight search'}, cmd:'mdfind "{file}"', desc:{zh:'通过 Spotlight 快速定位',en:'Locate quickly via Spotlight'}, tags:{zh:['mdfind','搜索'],en:['mdfind','search']} },
+  { platforms:['unix'], cat:'dev', title:{zh:'Homebrew 安装',en:'Install with Homebrew'}, cmd:'brew install {file}', desc:{zh:'用 Homebrew 安装软件包',en:'Install package with Homebrew'}, tags:{zh:['brew','安装'],en:['brew','install']} },
+  { platforms:['unix'], cat:'system', title:{zh:'读取系统偏好',en:'Read system defaults'}, cmd:'defaults read', desc:{zh:'查看 macOS 偏好设置',en:'Read macOS preference settings'}, tags:{zh:['defaults','偏好'],en:['defaults','preferences']} },
+  { platforms:['unix'], cat:'system', title:{zh:'列出磁盘',en:'List disks'}, cmd:'diskutil list', desc:{zh:'列出磁盘与分区',en:'List disks and partitions'}, tags:{zh:['diskutil','磁盘'],en:['diskutil','disk']} },
+  { platforms:['unix'], cat:'system', title:{zh:'检查系统更新',en:'Check system updates'}, cmd:'softwareupdate -l', desc:{zh:'列出可用系统更新',en:'List available system updates'}, tags:{zh:['softwareupdate','更新'],en:['softwareupdate','update']} },
+
+  // ================= Windows CMD =================
+  { platforms:['cmd'], cat:'file', title:{zh:'列出目录内容',en:'List directory contents'}, cmd:'dir {dir1}', desc:{zh:'列出目录中的文件与子目录',en:'List files and subdirectories'}, tags:{zh:['dir','列表'],en:['dir','list']} },
+  { platforms:['cmd'], cat:'file', title:{zh:'切换目录',en:'Change directory'}, cmd:'cd /d {dir1}', desc:{zh:'切换当前目录（含跨盘符）',en:'Change current directory (including drive change)'}, tags:{zh:['cd','切换'],en:['cd','switch']} },
+  { platforms:['cmd'], cat:'file', title:{zh:'新建目录',en:'Create directory'}, cmd:'md {dir2}', desc:{zh:'创建目录',en:'Create directory'}, tags:{zh:['md','创建'],en:['md','mkdir']} },
+  { platforms:['cmd'], cat:'file', title:{zh:'删除目录',en:'Remove directory'}, cmd:'rd /s /q {dir2}', desc:{zh:'递归强制删除目录',en:'Recursively force delete directory'}, tags:{zh:['rd','删除'],en:['rd','delete']}, danger:true },
+  { platforms:['cmd'], cat:'file', title:{zh:'复制文件',en:'Copy file'}, cmd:'copy {dir1}\\{file} {dir2}\\', desc:{zh:'复制单个文件',en:'Copy a single file'}, tags:{zh:['copy','复制'],en:['copy','duplicate']} },
+  { platforms:['cmd'], cat:'file', title:{zh:'递归复制目录',en:'Copy directory recursively'}, cmd:'xcopy {dir1} {dir2} /E /I', desc:{zh:'复制目录及子目录',en:'Copy directory and subdirectories'}, tags:{zh:['xcopy','复制目录'],en:['xcopy','copy dir']} },
+  { platforms:['cmd'], cat:'file', title:{zh:'移动 / 重命名',en:'Move / rename'}, cmd:'move {dir1}\\{file} {dir2}\\{file}', desc:{zh:'移动文件或重命名',en:'Move file or rename'}, tags:{zh:['move','移动'],en:['move','rename']} },
+  { platforms:['cmd'], cat:'file', title:{zh:'删除文件',en:'Delete file'}, cmd:'del {dir1}\\{file}', desc:{zh:'删除指定文件',en:'Delete specified file'}, tags:{zh:['del','删除'],en:['del','delete']}, danger:true },
+  { platforms:['cmd'], cat:'file', title:{zh:'重命名文件',en:'Rename file'}, cmd:'ren {dir1}\\{file} newname', desc:{zh:'重命名文件',en:'Rename a file'}, tags:{zh:['ren','重命名'],en:['ren','rename']} },
+  { platforms:['cmd'], cat:'file', title:{zh:'创建符号链接',en:'Create symbolic link'}, cmd:'mklink {dir2}\\{file} {dir1}\\{file}', desc:{zh:'创建符号链接（需管理员）',en:'Create symbolic link (admin required)'}, tags:{zh:['mklink','链接'],en:['mklink','link']} },
+
+  { platforms:['cmd'], cat:'find', title:{zh:'查找命令位置',en:'Locate command'}, cmd:'where {file}', desc:{zh:'查找可执行文件路径',en:'Find executable path'}, tags:{zh:['where','查找'],en:['where','find']} },
+  { platforms:['cmd'], cat:'find', title:{zh:'搜索文件内容',en:'Search file content'}, cmd:'findstr /s /i "{file}" {dir1}\\*.*', desc:{zh:'递归搜索字符串',en:'Recursively search string'}, tags:{zh:['findstr','搜索'],en:['findstr','search']} },
+  { platforms:['cmd'], cat:'find', title:{zh:'按名称查找文件',en:'Find files by name'}, cmd:'dir /s /b {file}', desc:{zh:'递归按名称列出文件',en:'Recursively list files by name'}, tags:{zh:['dir','查找'],en:['dir','find']} },
+
+  { platforms:['cmd'], cat:'archive', title:{zh:'打包为 tar.gz',en:'Archive to tar.gz'}, cmd:'tar -czvf {dir2}\\{file}.tar.gz {dir1}', desc:{zh:'Windows 10+ 自带 tar 打包',en:'Archive with built-in tar (Win10+)'}, tags:{zh:['tar','压缩'],en:['tar','compress']} },
+  { platforms:['cmd'], cat:'archive', title:{zh:'解压 tar.gz',en:'Extract tar.gz'}, cmd:'tar -xzvf {dir1}\\{file}.tar.gz -C {dir2}', desc:{zh:'解压到目标目录',en:'Extract to target directory'}, tags:{zh:['tar','解压'],en:['tar','extract']} },
+
+  { platforms:['cmd'], cat:'text', title:{zh:'查看文件内容',en:'Show file content'}, cmd:'type {dir1}\\{file}', desc:{zh:'输出文件全部内容',en:'Output entire file content'}, tags:{zh:['type','查看'],en:['type','view']} },
+  { platforms:['cmd'], cat:'text', title:{zh:'分页查看',en:'Page through file'}, cmd:'more {dir1}\\{file}', desc:{zh:'分页浏览文件',en:'Browse file page by page'}, tags:{zh:['more','分页'],en:['more','paging']} },
+  { platforms:['cmd'], cat:'text', title:{zh:'排序文件内容',en:'Sort file content'}, cmd:'sort {dir1}\\{file}', desc:{zh:'对文件内容排序',en:'Sort file content'}, tags:{zh:['sort','排序'],en:['sort','sort']} },
+  { platforms:['cmd'], cat:'text', title:{zh:'比较文件',en:'Compare files'}, cmd:'fc {dir1}\\{file} {dir2}\\{file}', desc:{zh:'逐行比较两个文件',en:'Compare two files line by line'}, tags:{zh:['fc','比较'],en:['fc','compare']} },
+
+  { platforms:['cmd'], cat:'process', title:{zh:'列出进程',en:'List processes'}, cmd:'tasklist', desc:{zh:'列出运行中的进程',en:'List running processes'}, tags:{zh:['tasklist','进程'],en:['tasklist','process']} },
+  { platforms:['cmd'], cat:'process', title:{zh:'结束进程',en:'Kill process'}, cmd:'taskkill /PID <PID> /F', desc:{zh:'按 PID 强制结束进程',en:'Force kill process by PID'}, tags:{zh:['taskkill','结束'],en:['taskkill','kill']}, danger:true },
+  { platforms:['cmd'], cat:'process', title:{zh:'启动程序',en:'Start program'}, cmd:'start "" {run} {dir1}\\{file}', desc:{zh:'在新窗口启动程序',en:'Start program in new window'}, tags:{zh:['start','启动'],en:['start','launch']} },
+
+  { platforms:['cmd'], cat:'network', title:{zh:'查看 IP 配置',en:'Show IP configuration'}, cmd:'ipconfig', desc:{zh:'查看网卡 IP 与网络配置',en:'Show interface IPs and network config'}, tags:{zh:['ipconfig','IP'],en:['ipconfig','ip']} },
+  { platforms:['cmd'], cat:'network', title:{zh:'测试连通性',en:'Test connectivity'}, cmd:'ping 8.8.8.8', desc:{zh:'发送 ICMP 包测试',en:'Send ICMP packets to test'}, tags:{zh:['ping','连通'],en:['ping','connectivity']} },
+  { platforms:['cmd'], cat:'network', title:{zh:'查看端口连接',en:'Show port connections'}, cmd:'netstat -ano', desc:{zh:'列出端口与 PID',en:'List ports and PIDs'}, tags:{zh:['netstat','端口'],en:['netstat','port']} },
+  { platforms:['cmd'], cat:'network', title:{zh:'DNS 查询',en:'DNS lookup'}, cmd:'nslookup example.com', desc:{zh:'查询域名解析',en:'Query domain resolution'}, tags:{zh:['nslookup','DNS'],en:['nslookup','dns']} },
+  { platforms:['cmd'], cat:'network', title:{zh:'curl 下载',en:'Download with curl'}, cmd:'curl -o {dir2}\\{file} <URL>', desc:{zh:'从 URL 下载文件',en:'Download file from URL'}, tags:{zh:['curl','下载'],en:['curl','download']} },
+
+  { platforms:['cmd'], cat:'system', title:{zh:'查看系统版本',en:'Show system version'}, cmd:'ver', desc:{zh:'显示 Windows 版本',en:'Show Windows version'}, tags:{zh:['ver','版本'],en:['ver','version']} },
+  { platforms:['cmd'], cat:'system', title:{zh:'查看系统信息',en:'Show system info'}, cmd:'systeminfo', desc:{zh:'输出详细系统信息',en:'Output detailed system info'}, tags:{zh:['systeminfo','系统'],en:['systeminfo','system']} },
+  { platforms:['cmd'], cat:'system', title:{zh:'当前用户',en:'Current user'}, cmd:'whoami', desc:{zh:'显示当前用户名',en:'Show current username'}, tags:{zh:['whoami','用户'],en:['whoami','user']} },
+  { platforms:['cmd'], cat:'system', title:{zh:'查看环境变量',en:'Show environment variables'}, cmd:'set', desc:{zh:'列出环境变量',en:'List environment variables'}, tags:{zh:['set','环境变量'],en:['set','environment']} },
+  { platforms:['cmd'], cat:'system', title:{zh:'清屏',en:'Clear screen'}, cmd:'cls', desc:{zh:'清空命令行窗口',en:'Clear command window'}, tags:{zh:['cls','清屏'],en:['cls','clear']} },
+
+  { platforms:['cmd'], cat:'perm', title:{zh:'查看 / 设置 ACL',en:'View / set ACL'}, cmd:'icacls {dir1}\\{file}', desc:{zh:'查看或修改文件 ACL',en:'View or modify file ACL'}, tags:{zh:['icacls','权限'],en:['icacls','permission']} },
+  { platforms:['cmd'], cat:'perm', title:{zh:'以管理员运行',en:'Run as administrator'}, cmd:'runas /user:Administrator cmd', desc:{zh:'以管理员身份启动命令窗口',en:'Start command prompt as administrator'}, tags:{zh:['runas','管理员'],en:['runas','admin']} },
+
+  // ================= PowerShell =================
+  { platforms:['ps'], cat:'file', title:{zh:'列出目录内容',en:'List directory contents'}, cmd:'Get-ChildItem {dir1}', desc:{zh:'列出目录中的文件与子目录',en:'List files and subdirectories'}, tags:{zh:['Get-ChildItem','列表'],en:['Get-ChildItem','list']} },
+  { platforms:['ps'], cat:'file', title:{zh:'切换目录',en:'Change directory'}, cmd:'Set-Location {dir1}', desc:{zh:'切换当前工作目录',en:'Change current working directory'}, tags:{zh:['Set-Location','切换'],en:['Set-Location','switch']} },
+  { platforms:['ps'], cat:'file', title:{zh:'新建目录',en:'Create directory'}, cmd:'New-Item -ItemType Directory -Path {dir2} -Force', desc:{zh:'创建目录（含父目录）',en:'Create directory (with parents)'}, tags:{zh:['New-Item','创建'],en:['New-Item','create']} },
+  { platforms:['ps'], cat:'file', title:{zh:'删除文件 / 目录',en:'Remove files / directories'}, cmd:'Remove-Item {dir2} -Recurse -Force', desc:{zh:'递归强制删除，不可恢复',en:'Force recursive delete, irreversible'}, tags:{zh:['Remove-Item','删除'],en:['Remove-Item','delete']}, danger:true },
+  { platforms:['ps'], cat:'file', title:{zh:'复制文件',en:'Copy file'}, cmd:'Copy-Item {dir1}\\{file} {dir2}\\', desc:{zh:'复制单个文件',en:'Copy a single file'}, tags:{zh:['Copy-Item','复制'],en:['Copy-Item','copy']} },
+  { platforms:['ps'], cat:'file', title:{zh:'递归复制目录',en:'Copy directory recursively'}, cmd:'Copy-Item {dir1} {dir2} -Recurse', desc:{zh:'复制目录及内容',en:'Copy directory and contents'}, tags:{zh:['Copy-Item','复制目录'],en:['Copy-Item','copy dir']} },
+  { platforms:['ps'], cat:'file', title:{zh:'移动 / 重命名',en:'Move / rename'}, cmd:'Move-Item {dir1}\\{file} {dir2}\\{file}', desc:{zh:'移动文件或重命名',en:'Move file or rename'}, tags:{zh:['Move-Item','移动'],en:['Move-Item','move']} },
+  { platforms:['ps'], cat:'file', title:{zh:'新建空文件',en:'Create empty file'}, cmd:'New-Item -ItemType File -Path {dir1}\\{file}', desc:{zh:'创建空文件',en:'Create empty file'}, tags:{zh:['New-Item','新建'],en:['New-Item','create']} },
+  { platforms:['ps'], cat:'file', title:{zh:'创建符号链接',en:'Create symbolic link'}, cmd:'New-Item -ItemType SymbolicLink -Path {dir2}\\{file} -Target {dir1}\\{file}', desc:{zh:'创建符号链接（需管理员）',en:'Create symbolic link (admin required)'}, tags:{zh:['SymbolicLink','链接'],en:['SymbolicLink','link']} },
+  { platforms:['ps'], cat:'file', title:{zh:'重命名文件',en:'Rename file'}, cmd:'Rename-Item {dir1}\\{file} newname', desc:{zh:'重命名文件',en:'Rename a file'}, tags:{zh:['Rename-Item','重命名'],en:['Rename-Item','rename']} },
+
+  { platforms:['ps'], cat:'find', title:{zh:'按名称递归查找',en:'Find by name recursively'}, cmd:'Get-ChildItem {dir1} -Recurse -Filter {file}', desc:{zh:'递归按名称查找文件',en:'Recursively find files by name'}, tags:{zh:['Get-ChildItem','查找'],en:['Get-ChildItem','find']} },
+  { platforms:['ps'], cat:'find', title:{zh:'递归搜索内容',en:'Search content recursively'}, cmd:'Select-String -Path {dir1}\\*.* -Pattern "{file}" -Recurse', desc:{zh:'递归搜索包含关键词的行',en:'Recursively search lines containing keyword'}, tags:{zh:['Select-String','搜索'],en:['Select-String','search']} },
+  { platforms:['ps'], cat:'find', title:{zh:'查找命令位置',en:'Locate command'}, cmd:'Get-Command {lang}', desc:{zh:'查看命令安装路径',en:'Show command installation path'}, tags:{zh:['Get-Command','路径'],en:['Get-Command','path']} },
+
+  { platforms:['ps'], cat:'archive', title:{zh:'压缩为 zip',en:'Compress to zip'}, cmd:'Compress-Archive -Path {dir1} -DestinationPath {dir2}\\{file}.zip', desc:{zh:'把目录压缩为 zip',en:'Compress directory to zip'}, tags:{zh:['Compress-Archive','压缩'],en:['Compress-Archive','compress']} },
+  { platforms:['ps'], cat:'archive', title:{zh:'解压 zip',en:'Extract zip'}, cmd:'Expand-Archive -Path {dir1}\\{file}.zip -DestinationPath {dir2}', desc:{zh:'解压 zip 到目标目录',en:'Extract zip to target directory'}, tags:{zh:['Expand-Archive','解压'],en:['Expand-Archive','extract']} },
+
+  { platforms:['ps'], cat:'text', title:{zh:'查看文件内容',en:'Show file content'}, cmd:'Get-Content {dir1}\\{file}', desc:{zh:'输出文件全部内容',en:'Output entire file content'}, tags:{zh:['Get-Content','查看'],en:['Get-Content','view']} },
+  { platforms:['ps'], cat:'text', title:{zh:'查看头部',en:'Show head'}, cmd:'Get-Content {dir1}\\{file} -Head 20', desc:{zh:'显示前 20 行',en:'Show first 20 lines'}, tags:{zh:['Get-Content','头部'],en:['Get-Content','head']} },
+  { platforms:['ps'], cat:'text', title:{zh:'实时跟踪尾部',en:'Follow tail'}, cmd:'Get-Content {dir1}\\{file} -Tail 20 -Wait', desc:{zh:'持续监视新增内容',en:'Continuously monitor new content'}, tags:{zh:['Get-Content','跟踪'],en:['Get-Content','follow']} },
+  { platforms:['ps'], cat:'text', title:{zh:'统计行数',en:'Count lines'}, cmd:'(Get-Content {dir1}\\{file}).Count', desc:{zh:'统计文件行数',en:'Count file lines'}, tags:{zh:['Count','统计'],en:['Count','lines']} },
+  { platforms:['ps'], cat:'text', title:{zh:'比较文件',en:'Compare files'}, cmd:'Compare-Object (Get-Content {dir1}\\{file}) (Get-Content {dir2}\\{file})', desc:{zh:'比较两个文件差异',en:'Compare differences between two files'}, tags:{zh:['Compare-Object','比较'],en:['Compare-Object','compare']} },
+
+  { platforms:['ps'], cat:'process', title:{zh:'列出进程',en:'List processes'}, cmd:'Get-Process', desc:{zh:'列出运行中的进程',en:'List running processes'}, tags:{zh:['Get-Process','进程'],en:['Get-Process','process']} },
+  { platforms:['ps'], cat:'process', title:{zh:'结束进程',en:'Kill process'}, cmd:'Stop-Process -Id <PID> -Force', desc:{zh:'按 PID 强制结束进程',en:'Force kill process by PID'}, tags:{zh:['Stop-Process','结束'],en:['Stop-Process','kill']}, danger:true },
+  { platforms:['ps'], cat:'process', title:{zh:'启动程序',en:'Start program'}, cmd:'Start-Process {run} -ArgumentList "{dir1}\\{file}"', desc:{zh:'启动新进程',en:'Start a new process'}, tags:{zh:['Start-Process','启动'],en:['Start-Process','start']} },
+  { platforms:['ps'], cat:'process', title:{zh:'查看服务',en:'List services'}, cmd:'Get-Service', desc:{zh:'列出系统服务',en:'List system services'}, tags:{zh:['Get-Service','服务'],en:['Get-Service','service']} },
+
+  { platforms:['ps'], cat:'network', title:{zh:'查看 IP 地址',en:'Show IP addresses'}, cmd:'Get-NetIPAddress', desc:{zh:'列出网卡 IP 地址',en:'List interface IP addresses'}, tags:{zh:['Get-NetIPAddress','IP'],en:['Get-NetIPAddress','ip']} },
+  { platforms:['ps'], cat:'network', title:{zh:'测试连通性',en:'Test connectivity'}, cmd:'Test-Connection 8.8.8.8', desc:{zh:'发送 ICMP 包测试连通性',en:'Send ICMP packets to test connectivity'}, tags:{zh:['Test-Connection','连通'],en:['Test-Connection','connectivity']} },
+  { platforms:['ps'], cat:'network', title:{zh:'下载文件',en:'Download file'}, cmd:'Invoke-WebRequest -Uri <URL> -OutFile {dir2}\\{file}', desc:{zh:'从 URL 下载文件',en:'Download file from URL'}, tags:{zh:['Invoke-WebRequest','下载'],en:['Invoke-WebRequest','download']} },
+  { platforms:['ps'], cat:'network', title:{zh:'查看监听端口',en:'Show listening ports'}, cmd:'Get-NetTCPConnection -State Listen', desc:{zh:'列出 TCP 监听端口',en:'List TCP listening ports'}, tags:{zh:['Get-NetTCPConnection','端口'],en:['Get-NetTCPConnection','port']} },
+
+  { platforms:['ps'], cat:'system', title:{zh:'查看系统信息',en:'Show system info'}, cmd:'Get-ComputerInfo', desc:{zh:'输出详细系统信息',en:'Output detailed system info'}, tags:{zh:['Get-ComputerInfo','系统'],en:['Get-ComputerInfo','system']} },
+  { platforms:['ps'], cat:'system', title:{zh:'查看 PowerShell 版本',en:'Show PowerShell version'}, cmd:'$PSVersionTable', desc:{zh:'显示 PowerShell 版本信息',en:'Show PowerShell version info'}, tags:{zh:['PSVersionTable','版本'],en:['PSVersionTable','version']} },
+  { platforms:['ps'], cat:'system', title:{zh:'查看环境变量',en:'Show environment variables'}, cmd:'Get-ChildItem Env:', desc:{zh:'列出环境变量',en:'List environment variables'}, tags:{zh:['Env','环境变量'],en:['Env','environment']} },
+  { platforms:['ps'], cat:'system', title:{zh:'查看当前时间',en:'Show current time'}, cmd:'Get-Date', desc:{zh:'显示当前日期与时间',en:'Show current date and time'}, tags:{zh:['Get-Date','时间'],en:['Get-Date','time']} },
+
+  { platforms:['ps'], cat:'perm', title:{zh:'以管理员运行',en:'Run as administrator'}, cmd:'Start-Process powershell -Verb RunAs', desc:{zh:'以管理员身份启动 PowerShell',en:'Start PowerShell as administrator'}, tags:{zh:['RunAs','管理员'],en:['RunAs','admin']} }
 ];
 
 const LANG_KEY = 'linux-helper-lang';
+const PLATFORM_KEY = 'linux-helper-platform';
 const FAV_KEY = 'linux-helper-favorites';
 const langSel = document.getElementById('lang');
 
@@ -361,20 +458,19 @@ try{
   if(savedLang === 'zh' || savedLang === 'en') lang = savedLang;
 }catch(e){}
 
+let activePlatform = 'linux';
+try{
+  const savedPlatform = localStorage.getItem(PLATFORM_KEY);
+  if(PLATFORMS.some(p => p.key === savedPlatform)) activePlatform = savedPlatform;
+}catch(e){}
+
 let favorites = loadFavorites();
-saveFavorites();
 
 function loadFavorites(){
   try{
     const raw = localStorage.getItem(FAV_KEY);
     const arr = raw ? JSON.parse(raw) : [];
-    const set = new Set(Array.isArray(arr) ? arr : []);
-    const legacyMap = new Map(COMMANDS.map(c => [c.title.zh, c.cmd]));
-    const out = new Set();
-    for(const v of set){
-      out.add(legacyMap.has(v) ? legacyMap.get(v) : v);
-    }
-    return out;
+    return new Set(Array.isArray(arr) ? arr : []);
   }catch(e){
     return new Set();
   }
@@ -394,14 +490,13 @@ const grid = document.getElementById('grid');
 const empty = document.getElementById('empty');
 const countEl = document.getElementById('count');
 const catsEl = document.getElementById('cats');
+const platformsEl = document.getElementById('platforms');
 const paramsToggle = document.getElementById('paramsToggle');
 const paramsInner = document.getElementById('paramsInner');
 const filterToggle = document.getElementById('filterToggle');
 const filterBody = document.getElementById('filterBody');
 
-function T(){
-  return I18N[lang];
-}
+function T(){ return I18N[lang]; }
 
 function langConf(){
   const opt = langSel.options[langSel.selectedIndex];
@@ -418,7 +513,7 @@ function fillTemplate(tpl){
     dir1: document.getElementById('dir1').value.trim() || '.',
     dir2: document.getElementById('dir2').value.trim() || '.',
     file: document.getElementById('file').value.trim() || '<file>',
-    lang: langSel.value,
+    lang: langSel.value === 'none' ? '<lang>' : langSel.value,
     ext:  c.ext || '<ext>',
     run:  c.run || '<run>'
   };
@@ -435,6 +530,16 @@ function catLabel(key){
   return f ? f.label[lang] : key;
 }
 
+function platformCommands(){
+  return COMMANDS.filter(c => c.platforms.includes(activePlatform));
+}
+
+function availableCats(){
+  const cmds = platformCommands();
+  const set = new Set(cmds.map(c => c.cat));
+  return CATEGORIES.filter(c => set.has(c.key));
+}
+
 function applyStaticText(){
   const t = T();
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
@@ -449,7 +554,6 @@ function applyStaticText(){
   document.getElementById('hintDir1').textContent = t.hintDir1;
   document.getElementById('hintDir2').textContent = t.hintDir2;
   document.getElementById('hintFile').textContent = t.hintFile;
-  document.getElementById('hintLang').textContent = t.hintLang;
   document.getElementById('search').placeholder = t.searchPlaceholder;
   document.getElementById('footer').textContent = t.footer;
   empty.textContent = t.empty;
@@ -460,13 +564,17 @@ function applyStaticText(){
   paramsToggle.textContent = paramsHidden ? t.expand : t.collapse;
   const filterHidden = filterBody.classList.contains('hidden');
   filterToggle.textContent = filterHidden ? t.filterExpand : t.filterCollapse;
+
+  platformsEl.innerHTML = PLATFORMS.map(p =>
+    `<button class="platform-btn ${activePlatform === p.key ? 'active' : ''}" data-platform="${p.key}" type="button">${esc(p.label[lang])}</button>`
+  ).join('');
 }
 
 function renderCats(){
   const t = T();
   const favLabel = favorites.size ? t.favWithCount(favorites.size) : t.fav;
   const all = [{ key:'all', label:t.all }, { key:'fav', label:favLabel }]
-    .concat(CATEGORIES.map(c => ({ key:c.key, label:c.label[lang] })));
+    .concat(availableCats().map(c => ({ key:c.key, label:c.label[lang] })));
   catsEl.innerHTML = all.map(c =>
     `<button class="cat-btn ${activeCat === c.key ? 'active' : ''}" data-cat="${c.key}" type="button">${esc(c.label)}</button>`
   ).join('');
@@ -474,7 +582,7 @@ function renderCats(){
 
 function filtered(){
   const kw = keyword.trim().toLowerCase();
-  return COMMANDS.filter(cmd => {
+  return platformCommands().filter(cmd => {
     if(activeCat === 'fav'){
       if(!favorites.has(cmd.cmd)) return false;
     }else if(activeCat !== 'all' && cmd.cat !== activeCat){
@@ -494,6 +602,11 @@ function filtered(){
 
 function render(){
   const t = T();
+  const c = langConf();
+  const hintEl = document.getElementById('hintLang');
+  hintEl.textContent = t.hintLang
+    .replace('{ext}', c.ext || '<ext>')
+    .replace('{run}', c.run || '<run>');
   renderCats();
   currentList = filtered();
   countEl.textContent = t.count(currentList.length);
@@ -528,7 +641,7 @@ function copyCommand(cmd, btn){
     dir1: document.getElementById('dir1').value.trim() || '.',
     dir2: document.getElementById('dir2').value.trim() || '.',
     file: document.getElementById('file').value.trim() || '<file>',
-    lang: langSel.value,
+    lang: langSel.value === 'none' ? '<lang>' : langSel.value,
     ext: c.ext || '',
     run: c.run || ''
   };
@@ -562,6 +675,19 @@ function copyText(text, btn){
     document.body.removeChild(ta);
   }
 }
+
+platformsEl.addEventListener('click', e => {
+  const btn = e.target.closest('.platform-btn');
+  if(!btn) return;
+  activePlatform = btn.dataset.platform;
+  try{ localStorage.setItem(PLATFORM_KEY, activePlatform); }catch(e){}
+  const avail = availableCats().map(c => c.key);
+  if(activeCat !== 'all' && activeCat !== 'fav' && !avail.includes(activeCat)){
+    activeCat = 'all';
+  }
+  applyStaticText();
+  render();
+});
 
 grid.addEventListener('click', e => {
   const star = e.target.closest('.star-btn');
