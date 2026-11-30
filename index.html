@@ -95,9 +95,10 @@
   .card:hover{border-color:#3d4c5c}
   .card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
   .card-title{font-size:15px;font-weight:600}
-  .card-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+  .card-actions{display:flex;align-items:center;gap:6px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}
   .card-cat{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:2px 8px;white-space:nowrap}
   .badge-danger{font-size:11px;color:var(--red);border:1px solid var(--red);border-radius:6px;padding:2px 8px;white-space:nowrap}
+  .badge-admin{font-size:11px;color:var(--yellow);border:1px solid var(--yellow);border-radius:6px;padding:2px 8px;white-space:nowrap}
   .star-btn{
     background:none;border:none;cursor:pointer;font-size:17px;line-height:1;
     padding:2px 4px;border-radius:6px;color:#3d4c5c;transition:.15s;
@@ -224,6 +225,7 @@ const I18N = {
     fav: '★ 收藏',
     favWithCount: n => `★ 收藏 ${n}`,
     danger: '危险操作',
+    admin: '需管理员',
     copy: '复制',
     copied: '已复制',
     empty: '没有匹配的命令，换个关键词或分类试试。',
@@ -256,6 +258,7 @@ const I18N = {
     fav: '★ Favorites',
     favWithCount: n => `★ Favorites ${n}`,
     danger: 'Dangerous',
+    admin: 'Admin required',
     copy: 'Copy',
     copied: 'Copied',
     empty: 'No matching commands. Try another keyword or category.',
@@ -289,7 +292,6 @@ const CATEGORIES = [
 ];
 
 const COMMANDS = [
-  // ================= Linux / Unix 通用 =================
   { platforms:['linux','unix'], cat:'file', title:{zh:'列出目录内容',en:'List directory contents'}, cmd:'ls -lh {dir1}', desc:{zh:'以长格式列出目录内容',en:'List directory contents in long format'}, tags:{zh:['ls','目录'],en:['ls','list']} },
   { platforms:['linux','unix'], cat:'file', title:{zh:'进入目录',en:'Change directory'}, cmd:'cd {dir1}', desc:{zh:'切换工作目录',en:'Switch working directory'}, tags:{zh:['cd','切换'],en:['cd','switch']} },
   { platforms:['linux','unix'], cat:'file', title:{zh:'查看当前路径',en:'Show current path'}, cmd:'pwd', desc:{zh:'打印当前工作目录',en:'Print current working directory'}, tags:{zh:['pwd','路径'],en:['pwd','path']} },
@@ -344,14 +346,12 @@ const COMMANDS = [
   { platforms:['linux','unix'], cat:'system', title:{zh:'查看当前时间',en:'Show current time'}, cmd:'date', desc:{zh:'显示系统日期与时间',en:'Show system date and time'}, tags:{zh:['date','时间'],en:['date','time']} },
   { platforms:['linux','unix'], cat:'system', title:{zh:'查看环境变量',en:'Show environment variables'}, cmd:'env', desc:{zh:'列出环境变量',en:'List environment variables'}, tags:{zh:['env','环境变量'],en:['env','environment']} },
 
-  // ================= Linux 特有 =================
   { platforms:['linux'], cat:'network', title:{zh:'查看监听端口',en:'Show listening ports'}, cmd:'ss -tlnp', desc:{zh:'列出 TCP 监听端口及进程',en:'List TCP listening ports and processes'}, tags:{zh:['ss','端口'],en:['ss','port']} },
   { platforms:['linux'], cat:'network', title:{zh:'查看本机 IP',en:'Show local IP'}, cmd:'ip addr', desc:{zh:'列出网卡 IP 与状态',en:'List interface IPs and status'}, tags:{zh:['ip','网卡'],en:['ip','interface']} },
   { platforms:['linux'], cat:'process', title:{zh:'查看服务状态',en:'Check service status'}, cmd:'systemctl status <service>', desc:{zh:'查看 systemd 服务状态',en:'Check systemd service status'}, tags:{zh:['systemctl','服务'],en:['systemctl','service']} },
   { platforms:['linux'], cat:'process', title:{zh:'查看系统日志',en:'View system logs'}, cmd:'journalctl -xe', desc:{zh:'查看最近系统日志',en:'View recent system logs'}, tags:{zh:['journalctl','日志'],en:['journalctl','log']} },
   { platforms:['linux'], cat:'process', title:{zh:'查看内存使用',en:'Show memory usage'}, cmd:'free -h', desc:{zh:'查看内存与交换分区',en:'View memory and swap usage'}, tags:{zh:['free','内存'],en:['free','memory']} },
 
-  // ================= Unix / macOS 特有 =================
   { platforms:['unix'], cat:'file', title:{zh:'打开文件 / 目录',en:'Open file / folder'}, cmd:'open {dir1}/{file}', desc:{zh:'用默认程序打开',en:'Open with default app'}, tags:{zh:['open','打开'],en:['open','launch']} },
   { platforms:['unix'], cat:'file', title:{zh:'复制到剪贴板',en:'Copy to clipboard'}, cmd:'pbcopy < {dir1}/{file}', desc:{zh:'把文件内容写入剪贴板',en:'Write file content to clipboard'}, tags:{zh:['pbcopy','剪贴板'],en:['pbcopy','clipboard']} },
   { platforms:['unix'], cat:'file', title:{zh:'粘贴剪贴板',en:'Paste clipboard'}, cmd:'pbpaste', desc:{zh:'输出剪贴板内容',en:'Output clipboard content'}, tags:{zh:['pbpaste','剪贴板'],en:['pbpaste','clipboard']} },
@@ -361,7 +361,6 @@ const COMMANDS = [
   { platforms:['unix'], cat:'system', title:{zh:'列出磁盘',en:'List disks'}, cmd:'diskutil list', desc:{zh:'列出磁盘与分区',en:'List disks and partitions'}, tags:{zh:['diskutil','磁盘'],en:['diskutil','disk']} },
   { platforms:['unix'], cat:'system', title:{zh:'检查系统更新',en:'Check system updates'}, cmd:'softwareupdate -l', desc:{zh:'列出可用系统更新',en:'List available system updates'}, tags:{zh:['softwareupdate','更新'],en:['softwareupdate','update']} },
 
-  // ================= Windows CMD =================
   { platforms:['cmd'], cat:'file', title:{zh:'列出目录内容',en:'List directory contents'}, cmd:'dir {dir1}', desc:{zh:'列出目录中的文件与子目录',en:'List files and subdirectories'}, tags:{zh:['dir','列表'],en:['dir','list']} },
   { platforms:['cmd'], cat:'file', title:{zh:'切换目录',en:'Change directory'}, cmd:'cd /d {dir1}', desc:{zh:'切换当前目录（含跨盘符）',en:'Change current directory (including drive change)'}, tags:{zh:['cd','切换'],en:['cd','switch']} },
   { platforms:['cmd'], cat:'file', title:{zh:'新建目录',en:'Create directory'}, cmd:'md {dir2}', desc:{zh:'创建目录',en:'Create directory'}, tags:{zh:['md','创建'],en:['md','mkdir']} },
@@ -371,7 +370,7 @@ const COMMANDS = [
   { platforms:['cmd'], cat:'file', title:{zh:'移动 / 重命名',en:'Move / rename'}, cmd:'move {dir1}\\{file} {dir2}\\{file}', desc:{zh:'移动文件或重命名',en:'Move file or rename'}, tags:{zh:['move','移动'],en:['move','rename']} },
   { platforms:['cmd'], cat:'file', title:{zh:'删除文件',en:'Delete file'}, cmd:'del {dir1}\\{file}', desc:{zh:'删除指定文件',en:'Delete specified file'}, tags:{zh:['del','删除'],en:['del','delete']}, danger:true },
   { platforms:['cmd'], cat:'file', title:{zh:'重命名文件',en:'Rename file'}, cmd:'ren {dir1}\\{file} newname', desc:{zh:'重命名文件',en:'Rename a file'}, tags:{zh:['ren','重命名'],en:['ren','rename']} },
-  { platforms:['cmd'], cat:'file', title:{zh:'创建符号链接',en:'Create symbolic link'}, cmd:'mklink {dir2}\\{file} {dir1}\\{file}', desc:{zh:'创建符号链接（需管理员）',en:'Create symbolic link (admin required)'}, tags:{zh:['mklink','链接'],en:['mklink','link']} },
+  { platforms:['cmd'], cat:'file', title:{zh:'创建符号链接',en:'Create symbolic link'}, cmd:'mklink {dir2}\\{file} {dir1}\\{file}', desc:{zh:'创建符号链接（需管理员权限）',en:'Create symbolic link (admin required)'}, tags:{zh:['mklink','链接'],en:['mklink','link']}, admin:true },
 
   { platforms:['cmd'], cat:'find', title:{zh:'查找命令位置',en:'Locate command'}, cmd:'where {file}', desc:{zh:'查找可执行文件路径',en:'Find executable path'}, tags:{zh:['where','查找'],en:['where','find']} },
   { platforms:['cmd'], cat:'find', title:{zh:'搜索文件内容',en:'Search file content'}, cmd:'findstr /s /i "{file}" {dir1}\\*.*', desc:{zh:'递归搜索字符串',en:'Recursively search string'}, tags:{zh:['findstr','搜索'],en:['findstr','search']} },
@@ -401,10 +400,15 @@ const COMMANDS = [
   { platforms:['cmd'], cat:'system', title:{zh:'查看环境变量',en:'Show environment variables'}, cmd:'set', desc:{zh:'列出环境变量',en:'List environment variables'}, tags:{zh:['set','环境变量'],en:['set','environment']} },
   { platforms:['cmd'], cat:'system', title:{zh:'清屏',en:'Clear screen'}, cmd:'cls', desc:{zh:'清空命令行窗口',en:'Clear command window'}, tags:{zh:['cls','清屏'],en:['cls','clear']} },
 
-  { platforms:['cmd'], cat:'perm', title:{zh:'查看 / 设置 ACL',en:'View / set ACL'}, cmd:'icacls {dir1}\\{file}', desc:{zh:'查看或修改文件 ACL',en:'View or modify file ACL'}, tags:{zh:['icacls','权限'],en:['icacls','permission']} },
-  { platforms:['cmd'], cat:'perm', title:{zh:'以管理员运行',en:'Run as administrator'}, cmd:'runas /user:Administrator cmd', desc:{zh:'以管理员身份启动命令窗口',en:'Start command prompt as administrator'}, tags:{zh:['runas','管理员'],en:['runas','admin']} },
+  { platforms:['cmd'], cat:'perm', title:{zh:'查看 / 设置 ACL',en:'View / set ACL'}, cmd:'icacls {dir1}\\{file}', desc:{zh:'查看或修改文件 ACL（修改需管理员）',en:'View or modify file ACL (modify requires admin)'}, tags:{zh:['icacls','权限'],en:['icacls','permission']}, admin:true },
+  { platforms:['cmd'], cat:'perm', title:{zh:'以管理员运行',en:'Run as administrator'}, cmd:'runas /user:Administrator cmd', desc:{zh:'以管理员身份启动命令窗口',en:'Start command prompt as administrator'}, tags:{zh:['runas','管理员'],en:['runas','admin']}, admin:true },
 
-  // ================= PowerShell =================
+  { platforms:['cmd'], cat:'dev', title:{zh:'运行 Python 脚本',en:'Run Python script'}, cmd:'python {dir1}\\{file}', desc:{zh:'用 Python 执行脚本',en:'Execute script with Python'}, tags:{zh:['python','运行'],en:['python','run']} },
+  { platforms:['cmd'], cat:'dev', title:{zh:'编译 C 程序',en:'Compile C program'}, cmd:'gcc {dir1}\\{file} -o {dir2}\\main.exe', desc:{zh:'用 gcc 编译 C 源文件',en:'Compile C source with gcc'}, tags:{zh:['gcc','编译'],en:['gcc','compile']} },
+  { platforms:['cmd'], cat:'dev', title:{zh:'运行 Node 脚本',en:'Run Node script'}, cmd:'node {dir1}\\{file}', desc:{zh:'用 Node.js 执行 JavaScript',en:'Execute JavaScript with Node.js'}, tags:{zh:['node','运行'],en:['node','run']} },
+  { platforms:['cmd'], cat:'dev', title:{zh:'pip 安装依赖',en:'Install with pip'}, cmd:'pip install {file}', desc:{zh:'安装 Python 包',en:'Install Python package'}, tags:{zh:['pip','安装'],en:['pip','install']} },
+  { platforms:['cmd'], cat:'dev', title:{zh:'Go 直接运行',en:'Run Go source'}, cmd:'go run {dir1}\\{file}', desc:{zh:'编译并运行 Go 源文件',en:'Compile and run Go source'}, tags:{zh:['go','运行'],en:['go','run']} },
+
   { platforms:['ps'], cat:'file', title:{zh:'列出目录内容',en:'List directory contents'}, cmd:'Get-ChildItem {dir1}', desc:{zh:'列出目录中的文件与子目录',en:'List files and subdirectories'}, tags:{zh:['Get-ChildItem','列表'],en:['Get-ChildItem','list']} },
   { platforms:['ps'], cat:'file', title:{zh:'切换目录',en:'Change directory'}, cmd:'Set-Location {dir1}', desc:{zh:'切换当前工作目录',en:'Change current working directory'}, tags:{zh:['Set-Location','切换'],en:['Set-Location','switch']} },
   { platforms:['ps'], cat:'file', title:{zh:'新建目录',en:'Create directory'}, cmd:'New-Item -ItemType Directory -Path {dir2} -Force', desc:{zh:'创建目录（含父目录）',en:'Create directory (with parents)'}, tags:{zh:['New-Item','创建'],en:['New-Item','create']} },
@@ -413,7 +417,7 @@ const COMMANDS = [
   { platforms:['ps'], cat:'file', title:{zh:'递归复制目录',en:'Copy directory recursively'}, cmd:'Copy-Item {dir1} {dir2} -Recurse', desc:{zh:'复制目录及内容',en:'Copy directory and contents'}, tags:{zh:['Copy-Item','复制目录'],en:['Copy-Item','copy dir']} },
   { platforms:['ps'], cat:'file', title:{zh:'移动 / 重命名',en:'Move / rename'}, cmd:'Move-Item {dir1}\\{file} {dir2}\\{file}', desc:{zh:'移动文件或重命名',en:'Move file or rename'}, tags:{zh:['Move-Item','移动'],en:['Move-Item','move']} },
   { platforms:['ps'], cat:'file', title:{zh:'新建空文件',en:'Create empty file'}, cmd:'New-Item -ItemType File -Path {dir1}\\{file}', desc:{zh:'创建空文件',en:'Create empty file'}, tags:{zh:['New-Item','新建'],en:['New-Item','create']} },
-  { platforms:['ps'], cat:'file', title:{zh:'创建符号链接',en:'Create symbolic link'}, cmd:'New-Item -ItemType SymbolicLink -Path {dir2}\\{file} -Target {dir1}\\{file}', desc:{zh:'创建符号链接（需管理员）',en:'Create symbolic link (admin required)'}, tags:{zh:['SymbolicLink','链接'],en:['SymbolicLink','link']} },
+  { platforms:['ps'], cat:'file', title:{zh:'创建符号链接',en:'Create symbolic link'}, cmd:'New-Item -ItemType SymbolicLink -Path {dir2}\\{file} -Target {dir1}\\{file}', desc:{zh:'创建符号链接（需管理员权限）',en:'Create symbolic link (admin required)'}, tags:{zh:['SymbolicLink','链接'],en:['SymbolicLink','link']}, admin:true },
   { platforms:['ps'], cat:'file', title:{zh:'重命名文件',en:'Rename file'}, cmd:'Rename-Item {dir1}\\{file} newname', desc:{zh:'重命名文件',en:'Rename a file'}, tags:{zh:['Rename-Item','重命名'],en:['Rename-Item','rename']} },
 
   { platforms:['ps'], cat:'find', title:{zh:'按名称递归查找',en:'Find by name recursively'}, cmd:'Get-ChildItem {dir1} -Recurse -Filter {file}', desc:{zh:'递归按名称查找文件',en:'Recursively find files by name'}, tags:{zh:['Get-ChildItem','查找'],en:['Get-ChildItem','find']} },
@@ -444,7 +448,13 @@ const COMMANDS = [
   { platforms:['ps'], cat:'system', title:{zh:'查看环境变量',en:'Show environment variables'}, cmd:'Get-ChildItem Env:', desc:{zh:'列出环境变量',en:'List environment variables'}, tags:{zh:['Env','环境变量'],en:['Env','environment']} },
   { platforms:['ps'], cat:'system', title:{zh:'查看当前时间',en:'Show current time'}, cmd:'Get-Date', desc:{zh:'显示当前日期与时间',en:'Show current date and time'}, tags:{zh:['Get-Date','时间'],en:['Get-Date','time']} },
 
-  { platforms:['ps'], cat:'perm', title:{zh:'以管理员运行',en:'Run as administrator'}, cmd:'Start-Process powershell -Verb RunAs', desc:{zh:'以管理员身份启动 PowerShell',en:'Start PowerShell as administrator'}, tags:{zh:['RunAs','管理员'],en:['RunAs','admin']} }
+  { platforms:['ps'], cat:'perm', title:{zh:'以管理员运行',en:'Run as administrator'}, cmd:'Start-Process powershell -Verb RunAs', desc:{zh:'以管理员身份启动 PowerShell',en:'Start PowerShell as administrator'}, tags:{zh:['RunAs','管理员'],en:['RunAs','admin']}, admin:true },
+
+  { platforms:['ps'], cat:'dev', title:{zh:'运行 Python 脚本',en:'Run Python script'}, cmd:'python {dir1}\\{file}', desc:{zh:'用 Python 执行脚本',en:'Execute script with Python'}, tags:{zh:['python','运行'],en:['python','run']} },
+  { platforms:['ps'], cat:'dev', title:{zh:'编译 C 程序',en:'Compile C program'}, cmd:'gcc {dir1}\\{file} -o {dir2}\\main.exe', desc:{zh:'用 gcc 编译 C 源文件',en:'Compile C source with gcc'}, tags:{zh:['gcc','编译'],en:['gcc','compile']} },
+  { platforms:['ps'], cat:'dev', title:{zh:'运行 Node 脚本',en:'Run Node script'}, cmd:'node {dir1}\\{file}', desc:{zh:'用 Node.js 执行 JavaScript',en:'Execute JavaScript with Node.js'}, tags:{zh:['node','运行'],en:['node','run']} },
+  { platforms:['ps'], cat:'dev', title:{zh:'pip 安装依赖',en:'Install with pip'}, cmd:'pip install {file}', desc:{zh:'安装 Python 包',en:'Install Python package'}, tags:{zh:['pip','安装'],en:['pip','install']} },
+  { platforms:['ps'], cat:'dev', title:{zh:'Go 直接运行',en:'Run Go source'}, cmd:'go run {dir1}\\{file}', desc:{zh:'编译并运行 Go 源文件',en:'Compile and run Go source'}, tags:{zh:['go','运行'],en:['go','run']} }
 ];
 
 const LANG_KEY = 'linux-helper-lang';
@@ -582,22 +592,25 @@ function renderCats(){
 
 function filtered(){
   const kw = keyword.trim().toLowerCase();
-  return platformCommands().filter(cmd => {
-    if(activeCat === 'fav'){
-      if(!favorites.has(cmd.cmd)) return false;
-    }else if(activeCat !== 'all' && cmd.cat !== activeCat){
-      return false;
-    }
-    if(!kw) return true;
-    const cat = CATEGORIES.find(c => c.key === cmd.cat);
-    const hay = [
-      cmd.title.zh, cmd.title.en,
-      cmd.desc.zh, cmd.desc.en,
-      cat ? cat.label.zh : '', cat ? cat.label.en : '',
-      ...cmd.tags.zh, ...cmd.tags.en
-    ].join(' ').toLowerCase();
-    return hay.includes(kw);
-  });
+  const catOrder = new Map(CATEGORIES.map((c, i) => [c.key, i]));
+  return platformCommands()
+    .filter(cmd => {
+      if(activeCat === 'fav'){
+        if(!favorites.has(cmd.cmd)) return false;
+      }else if(activeCat !== 'all' && cmd.cat !== activeCat){
+        return false;
+      }
+      if(!kw) return true;
+      const cat = CATEGORIES.find(c => c.key === cmd.cat);
+      const hay = [
+        cmd.title.zh, cmd.title.en,
+        cmd.desc.zh, cmd.desc.en,
+        cat ? cat.label.zh : '', cat ? cat.label.en : '',
+        ...cmd.tags.zh, ...cmd.tags.en
+      ].join(' ').toLowerCase();
+      return hay.includes(kw);
+    })
+    .sort((a, b) => (catOrder.get(a.cat) ?? 99) - (catOrder.get(b.cat) ?? 99));
 }
 
 function render(){
@@ -614,14 +627,16 @@ function render(){
 
   grid.innerHTML = currentList.map((cmd, i) => {
     const on = favorites.has(cmd.cmd);
+    const badges = [];
+    if(cmd.danger) badges.push(`<span class="badge-danger">${esc(t.danger)}</span>`);
+    if(cmd.admin) badges.push(`<span class="badge-admin">${esc(t.admin)}</span>`);
+    if(!cmd.danger && !cmd.admin) badges.push(`<span class="card-cat">${esc(catLabel(cmd.cat))}</span>`);
     return `
     <div class="card">
       <div class="card-head">
         <span class="card-title">${esc(cmd.title[lang])}</span>
         <div class="card-actions">
-          ${cmd.danger
-            ? `<span class="badge-danger">${esc(t.danger)}</span>`
-            : `<span class="card-cat">${esc(catLabel(cmd.cat))}</span>`}
+          ${badges.join('')}
           <button class="star-btn${on ? ' on' : ''}" data-i="${i}" type="button" title="${on ? t.starOn : t.starOff}">★</button>
         </div>
       </div>
