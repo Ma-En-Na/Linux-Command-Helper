@@ -20,7 +20,7 @@ A pure front-end, offline-capable quick reference tool for common Linux commands
 
 ### 🚀 Quick Start
 
-**Online**: https://your-username.github.io/linux-command-helper/
+**Online**: https://Ma-En-Na.github.io/Linux-Command-Helper/
 
 **Local**: Double-click `index.html` to open it. No dependencies required.
 
@@ -50,7 +50,7 @@ MIT License
 
 ### 🚀 快速使用
 
-**在线访问**：https://你的用户名.github.io/linux-command-helper/
+**在线访问**：https://Ma-En-Na.github.io/Linux-Command-Helper/
 
 **本地使用**：直接双击打开 `index.html` 即可，无需安装任何依赖。
 
