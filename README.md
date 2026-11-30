@@ -1,4 +1,4 @@
-# 🐧 Linux Command Helper / Linux 命令助手
+# 🐧 Linux (and so on) Command Helper / Linux （等） 命令助手
 
 [English](#english) | [简体中文](#简体中文)
 
