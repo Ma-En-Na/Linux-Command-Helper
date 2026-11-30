@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Linux 命令助手</title>
+<style>
+  :root{
+    --bg:#0f1419; --panel:#1a2129; --panel2:#222b35; --line:#2e3945;
+    --text:#e6edf3; --muted:#8b98a5; --accent:#58a6ff; --green:#3fb950;
+    --red:#f85149; --yellow:#d29922; --code:#0d1117;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",Roboto,sans-serif;
+    line-height:1.6; min-height:100vh;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 20px 60px}
+
+  header.top{margin-bottom:18px}
+  header.top .top-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  header.top h1{font-size:26px;letter-spacing:.5px}
+  header.top h1 .term{color:var(--accent)}
+  header.top p{color:var(--muted);margin-top:6px;font-size:14px}
+
+  .lang-switch{display:flex;gap:6px;flex-shrink:0}
+  .lang-btn{
+    background:var(--panel2);border:1px solid var(--line);color:var(--muted);
+    border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;transition:.15s;
+  }
+  .lang-btn:hover{color:var(--accent);border-color:var(--accent)}
+  .lang-btn.active{background:var(--accent);border-color:var(--accent);color:#0d1117;font-weight:600}
+
+  .panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+  .panel-title{font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.5px}
+  .toggle-btn{
+    background:var(--panel2);border:1px solid var(--line);color:var(--muted);
+    border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;transition:.15s;white-space:nowrap;
+  }
+  .toggle-btn:hover{color:var(--accent);border-color:var(--accent)}
+
+  .params{margin-bottom:6px}
+  .params-inner{
+    background:var(--panel); border:1px solid var(--line); border-radius:14px;
+    padding:16px; display:grid; grid-template-columns:repeat(4,1fr); gap:14px;
+  }
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+  .field input,.field select{
+    width:100%; background:var(--code); border:1px solid var(--line); border-radius:8px;
+    color:var(--text); padding:9px 11px; font-family:"SF Mono",Menlo,Consolas,monospace; font-size:13px;
+  }
+  .field input:focus,.field select:focus{outline:none;border-color:var(--accent)}
+  .hint{font-size:11px;color:var(--muted);margin-top:4px}
+
+  .sticky{
+    position:sticky; top:0; z-index:30;
+    background:var(--bg); padding:12px 0 10px; border-bottom:1px solid var(--line);
+  }
+  .sticky-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .search{flex:1;min-width:200px;position:relative}
+  .search input{
+    width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    color:var(--text);padding:11px 14px 11px 38px;font-size:14px;
+  }
+  .search input:focus{outline:none;border-color:var(--accent)}
+  .search::before{content:"🔍";position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:14px;opacity:.7}
+  .count{font-size:13px;color:var(--muted);white-space:nowrap}
+  .sticky-body{margin-top:12px}
+
+  .cats{display:flex;flex-wrap:wrap;gap:8px}
+  .cat-btn{
+    background:var(--panel);border:1px solid var(--line);color:var(--muted);
+    border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer;transition:.15s;
+  }
+  .cat-btn:hover{color:var(--text);border-color:var(--accent)}
+  .cat-btn.active{background:var(--accent);border-color:var(--accent);color:#0d1117;font-weight:600}
+
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:18px}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}.params-inner{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:480px){.params-inner{grid-template-columns:1fr}}
+
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;
+    display:flex;flex-direction:column;gap:10px;transition:border-color .15s;
+  }
+  .card:hover{border-color:#3d4c5c}
+  .card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .card-title{font-size:15px;font-weight:600}
+  .card-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+  .card-cat{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:2px 8px;white-space:nowrap}
+  .badge-danger{font-size:11px;color:var(--red);border:1px solid var(--red);border-radius:6px;padding:2px 8px;white-space:nowrap}
+  .star-btn{
+    background:none;border:none;cursor:pointer;font-size:17px;line-height:1;
+    padding:2px 4px;border-radius:6px;color:#3d4c5c;transition:.15s;
+  }
+  .star-btn:hover{color:var(--yellow);transform:scale(1.15)}
+  .star-btn.on{color:var(--yellow)}
+  .card-desc{font-size:13px;color:var(--muted)}
+  .cmd{
+    background:var(--code);border:1px solid var(--line);border-radius:10px;padding:12px;
+    font-family:"SF Mono",Menlo,Consolas,monospace;font-size:13px;color:var(--green);
+    overflow-x:auto;white-space:pre;
+  }
+  .cmd .ph{color:var(--yellow)}
+  .card-foot{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .tags{display:flex;flex-wrap:wrap;gap:6px}
+  .tag{font-size:11px;color:var(--muted);background:var(--panel2);border-radius:6px;padding:2px 8px}
+  .copy-btn{
+    background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;
+    padding:7px 13px;font-size:12px;cursor:pointer;transition:.15s;white-space:nowrap;
+  }
+  .copy-btn:hover{border-color:var(--accent);color:var(--accent)}
+  .copy-btn.ok{background:var(--green);border-color:var(--green);color:#0d1117}
+
+  .empty{text-align:center;color:var(--muted);padding:60px 0;font-size:14px}
+  footer{margin-top:40px;text-align:center;color:var(--muted);font-size:12px}
+  .hidden{display:none !important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="top-row">
+      <h1><span class="term">$</span> <span id="appTitle">Linux 命令助手</span></h1>
+      <div class="lang-switch">
+        <button class="lang-btn active" data-lang="zh" type="button">中文</button>
+        <button class="lang-btn" data-lang="en" type="button">EN</button>
+      </div>
+    </div>
+    <p id="appSubtitle">填写参数 → 自动填入命令模板；按分类浏览或关键词搜索常用 Linux / Shell 命令。</p>
+  </header>
+
+  <div class="params">
+    <div class="panel-head">
+      <span class="panel-title" id="paramsTitle">参数</span>
+      <button class="toggle-btn" id="paramsToggle" type="button" aria-expanded="true">折叠</button>
+    </div>
+    <div class="params-inner" id="paramsInner">
+      <div class="field">
+        <label for="dir1" id="dir1Label">目录 1（源 / 当前）</label>
+        <input id="dir1" type="text" value="./src" autocomplete="off">
+        <div class="hint" id="hintDir1">占位符 {dir1}</div>
+      </div>
+      <div class="field">
+        <label for="dir2" id="dir2Label">目录 2（目标）</label>
+        <input id="dir2" type="text" value="./dst" autocomplete="off">
+        <div class="hint" id="hintDir2">占位符 {dir2}</div>
+      </div>
+      <div class="field">
+        <label for="file" id="fileLabel">目标文件 / 关键词</label>
+        <input id="file" type="text" value="main.py" autocomplete="off">
+        <div class="hint" id="hintFile">占位符 {file}</div>
+      </div>
+      <div class="field">
+        <label for="lang" id="langLabel">目标语言</label>
+        <select id="lang">
+          <option value="python" data-ext="py" data-run="python3" selected>Python</option>
+          <option value="shell"  data-ext="sh" data-run="bash">Shell 脚本</option>
+          <option value="c"      data-ext="c"  data-run="gcc">C</option>
+          <option value="cpp"    data-ext="cpp" data-run="g++">C++</option>
+          <option value="java"   data-ext="java" data-run="java">Java</option>
+          <option value="go"     data-ext="go"  data-run="go run">Go</option>
+          <option value="rust"   data-ext="rs"  data-run="cargo">Rust</option>
+          <option value="js"     data-ext="js"  data-run="node">JavaScript</option>
+          <option value="none"   data-ext=""    data-run="">通用 / 不指定</option>
+        </select>
+        <div class="hint" id="hintLang">扩展名 {ext} · 运行命令 {run}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sticky">
+    <div class="sticky-bar">
+      <div class="search">
+        <input id="search" type="text" placeholder="搜索命令名、描述、关键词，如：复制、打包、grep、进程…">
+      </div>
+      <div class="count" id="count"></div>
+      <button class="toggle-btn" id="filterToggle" type="button" aria-expanded="true">收起筛选</button>
+    </div>
+    <div class="sticky-body" id="filterBody">
+      <div class="cats" id="cats"></div>
+    </div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" style="display:none">没有匹配的命令，换个关键词或分类试试。</div>
+
+  <footer id="footer">命令模板中的参数请按实际环境核对后再执行；标注「危险操作」的命令会直接删除/覆盖文件。</footer>
+</div>
+
+<script>
+const I18N = {
+  zh: {
+    title: 'Linux 命令助手',
+    heading: 'Linux 命令助手',
+    subtitle: '填写参数 → 自动填入命令模板；按分类浏览或关键词搜索常用 Linux / Shell 命令。',
+    params: '参数',
+    collapse: '折叠',
+    expand: '展开',
+    dir1Label: '目录 1（源 / 当前）',
+    dir2Label: '目录 2（目标）',
+    fileLabel: '目标文件 / 关键词',
+    langLabel: '目标语言',
+    hintDir1: '占位符 {dir1}',
+    hintDir2: '占位符 {dir2}',
+    hintFile: '占位符 {file}',
+    hintLang: '扩展名 {ext} · 运行命令 {run}',
+    searchPlaceholder: '搜索命令名、描述、关键词，如：复制、打包、grep、进程…',
+    filterCollapse: '收起筛选',
+    filterExpand: '展开筛选',
+    all: '全部',
+    fav: '★ 收藏',
+    favWithCount: n => `★ 收藏 ${n}`,
+    danger: '危险操作',
+    copy: '复制',
+    copied: '已复制',
+    empty: '没有匹配的命令，换个关键词或分类试试。',
+    footer: '命令模板中的参数请按实际环境核对后再执行；标注「危险操作」的命令会直接删除/覆盖文件。',
+    count: n => `共 ${n} 条`,
+    starOn: '取消收藏',
+    starOff: '收藏',
+    langShell: 'Shell 脚本',
+    langNone: '通用 / 不指定'
+  },
+  en: {
+    title: 'Linux Command Helper',
+    heading: 'Linux Command Helper',
+    subtitle: 'Fill in parameters → templates update automatically; browse by category or search common Linux / Shell commands.',
+    params: 'Parameters',
+    collapse: 'Collapse',
+    expand: 'Expand',
+    dir1Label: 'Directory 1 (source / current)',
+    dir2Label: 'Directory 2 (target)',
+    fileLabel: 'Target file / keyword',
+    langLabel: 'Target language',
+    hintDir1: 'Placeholder {dir1}',
+    hintDir2: 'Placeholder {dir2}',
+    hintFile: 'Placeholder {file}',
+    hintLang: 'Extension {ext} · Run command {run}',
+    searchPlaceholder: 'Search by name, description, tags, e.g. copy, archive, grep, process…',
+    filterCollapse: 'Hide filters',
+    filterExpand: 'Show filters',
+    all: 'All',
+    fav: '★ Favorites',
+    favWithCount: n => `★ Favorites ${n}`,
+    danger: 'Dangerous',
+    copy: 'Copy',
+    copied: 'Copied',
+    empty: 'No matching commands. Try another keyword or category.',
+    footer: 'Verify parameters against your actual environment before running; commands marked "Dangerous" will delete/overwrite files directly.',
+    count: n => `${n} commands`,
+    starOn: 'Remove from favorites',
+    starOff: 'Add to favorites',
+    langShell: 'Shell Script',
+    langNone: 'General / None'
+  }
+};
+
+const CATEGORIES = [
+  { key:'file',    label:{ zh:'文件与目录',    en:'Files & Directories' } },
+  { key:'find',    label:{ zh:'查找与搜索',    en:'Find & Search' } },
+  { key:'archive', label:{ zh:'压缩打包',      en:'Archive & Compress' } },
+  { key:'text',    label:{ zh:'文本处理',      en:'Text Processing' } },
+  { key:'perm',    label:{ zh:'权限管理',      en:'Permissions' } },
+  { key:'process', label:{ zh:'进程与资源',    en:'Processes & Resources' } },
+  { key:'network', label:{ zh:'网络传输',      en:'Network' } },
+  { key:'dev',     label:{ zh:'开发与语言',    en:'Development & Languages' } },
+  { key:'git',     label:{ zh:'Git 版本控制',  en:'Git Version Control' } },
+  { key:'system',  label:{ zh:'系统信息',      en:'System Info' } }
+];
+
+const COMMANDS = [
+  { cat:'file', title:{zh:'列出目录内容', en:'List directory contents'}, cmd:'ls -lh {dir1}', desc:{zh:'以长格式、易读大小列出源目录下的文件与子目录。', en:'List files and subdirectories in the source directory in long format with human-readable sizes.'}, tags:{zh:['ls','列表','目录'], en:['ls','list','directory']} },
+  { cat:'file', title:{zh:'进入目录', en:'Change directory'}, cmd:'cd {dir1}', desc:{zh:'切换工作目录到指定目录。', en:'Switch the working directory to the specified directory.'}, tags:{zh:['cd','切换','进入'], en:['cd','switch','enter']} },
+  { cat:'file', title:{zh:'查看当前路径', en:'Show current path'}, cmd:'pwd', desc:{zh:'打印当前所在的工作目录绝对路径。', en:'Print the absolute path of the current working directory.'}, tags:{zh:['pwd','路径'], en:['pwd','path']} },
+  { cat:'file', title:{zh:'新建目录（含父目录）', en:'Create directory (with parents)'}, cmd:'mkdir -p {dir2}', desc:{zh:'递归创建目标目录，父目录不存在时一并创建。', en:'Create the target directory recursively, creating missing parent directories as well.'}, tags:{zh:['mkdir','创建','文件夹'], en:['mkdir','create','folder']} },
+  { cat:'file', title:{zh:'删除文件 / 目录', en:'Remove files / directories'}, cmd:'rm -rf {dir2}', desc:{zh:'强制递归删除目标目录及其全部内容，不可恢复。', en:'Forcefully and recursively delete the target directory and all its contents; irreversible.'}, tags:{zh:['rm','删除','移除'], en:['rm','delete','remove']}, danger:true },
+  { cat:'file', title:{zh:'复制文件到目标目录', en:'Copy file to target directory'}, cmd:'cp {dir1}/{file} {dir2}/', desc:{zh:'把源目录中的单个文件复制到目标目录下。', en:'Copy a single file from the source directory into the target directory.'}, tags:{zh:['cp','复制','copy'], en:['cp','copy','duplicate']} },
+  { cat:'file', title:{zh:'递归复制目录', en:'Copy directory recursively'}, cmd:'cp -r {dir1} {dir2}', desc:{zh:'整目录连同内容复制到目标位置。', en:'Copy an entire directory along with its contents to the target location.'}, tags:{zh:['cp','复制目录','copy'], en:['cp','copy directory','recursive']} },
+  { cat:'file', title:{zh:'移动 / 重命名文件', en:'Move / rename file'}, cmd:'mv {dir1}/{file} {dir2}/{file}', desc:{zh:'把文件移动到目标目录；若同目录下则为重命名。', en:'Move the file to the target directory; if in the same directory, it becomes a rename.'}, tags:{zh:['mv','移动','重命名'], en:['mv','move','rename']} },
+  { cat:'file', title:{zh:'新建空文件', en:'Create empty file'}, cmd:'touch {dir1}/{file}', desc:{zh:'创建一个空文件；文件已存在则更新其时间戳。', en:'Create an empty file; if it already exists, update its timestamp.'}, tags:{zh:['touch','新建','空文件'], en:['touch','create','empty file']} },
+  { cat:'file', title:{zh:'创建软链接（符号链接）', en:'Create symbolic link'}, cmd:'ln -s {dir1}/{file} {dir2}/{file}', desc:{zh:'为源文件创建符号链接，指向目标位置。', en:'Create a symbolic link for the source file pointing to the target location.'}, tags:{zh:['ln','链接','软链','shortcut'], en:['ln','link','symlink','shortcut']} },
+  { cat:'file', title:{zh:'查看目录占用大小', en:'Show directory size'}, cmd:'du -sh {dir1}', desc:{zh:'汇总显示源目录占用的磁盘空间大小。', en:'Show the total disk space used by the source directory.'}, tags:{zh:['du','大小','占用'], en:['du','size','usage']} },
+  { cat:'file', title:{zh:'目录内按大小排序', en:'Sort directory contents by size'}, cmd:'du -h {dir1} | sort -rh | head -20', desc:{zh:'列出目录内各项大小并从大到小排序，取前 20 项。', en:'List sizes of items in the directory sorted from largest to smallest, showing the top 20.'}, tags:{zh:['du','排序','大文件'], en:['du','sort','large files']} },
+
+  { cat:'find', title:{zh:'按文件名查找', en:'Find by filename'}, cmd:'find {dir1} -name "{file}"', desc:{zh:'在源目录下递归查找名称匹配的文件。', en:'Recursively search for files whose names match in the source directory.'}, tags:{zh:['find','查找','文件名'], en:['find','search','filename']} },
+  { cat:'find', title:{zh:'按扩展名查找文件', en:'Find files by extension'}, cmd:'find {dir1} -type f -name "*.{ext}"', desc:{zh:'按文件类型与语言扩展名查找所有匹配文件。', en:'Find all matching files by file type and language extension.'}, tags:{zh:['find','扩展名','类型'], en:['find','extension','type']} },
+  { cat:'find', title:{zh:'查找并删除临时文件', en:'Find and delete temp files'}, cmd:'find {dir1} -name "*.tmp" -delete', desc:{zh:'查找匹配的临时文件并直接删除。', en:'Find matching temporary files and delete them directly.'}, tags:{zh:['find','删除','tmp'], en:['find','delete','tmp']}, danger:true },
+  { cat:'find', title:{zh:'递归搜索文件内容', en:'Search file contents recursively'}, cmd:'grep -rn "{file}" {dir1}', desc:{zh:'在目录中递归查找包含关键词的行，显示文件名与行号。', en:'Recursively search the directory for lines containing the keyword, showing file names and line numbers.'}, tags:{zh:['grep','搜索','内容','文本'], en:['grep','search','content','text']} },
+  { cat:'find', title:{zh:'查找命令所在位置', en:'Locate command path'}, cmd:'which {lang}', desc:{zh:'查看某个可执行命令 / 解释器的安装路径。', en:'Show the installation path of an executable command / interpreter.'}, tags:{zh:['which','路径','命令'], en:['which','path','command']} },
+  { cat:'find', title:{zh:'数据库定位文件', en:'Locate file via database'}, cmd:'locate {file}', desc:{zh:'通过本地文件数据库快速定位文件路径（需 updatedb）。', en:'Quickly locate a file path using the local file database (requires updatedb).'}, tags:{zh:['locate','定位','快速'], en:['locate','find','fast']} },
+
+  { cat:'archive', title:{zh:'打包并压缩为 tar.gz', en:'Archive and compress to tar.gz'}, cmd:'tar -czvf {dir2}/{file}.tar.gz {dir1}', desc:{zh:'把源目录打包并 gzip 压缩到目标目录。', en:'Package the source directory and gzip-compress it into the target directory.'}, tags:{zh:['tar','压缩','打包','gz'], en:['tar','compress','archive','gz']} },
+  { cat:'archive', title:{zh:'解压 tar.gz', en:'Extract tar.gz'}, cmd:'tar -xzvf {dir1}/{file}.tar.gz -C {dir2}', desc:{zh:'解压压缩包到目标目录。', en:'Extract the archive into the target directory.'}, tags:{zh:['tar','解压','extract'], en:['tar','extract','unzip']} },
+  { cat:'archive', title:{zh:'gzip 压缩单文件', en:'Gzip compress a file'}, cmd:'gzip {dir1}/{file}', desc:{zh:'原地压缩单个文件，生成 .gz 文件。', en:'Compress a single file in place, producing a .gz file.'}, tags:{zh:['gzip','压缩'], en:['gzip','compress']} },
+  { cat:'archive', title:{zh:'zip 打包目录', en:'Zip a directory'}, cmd:'zip -r {dir2}/{file}.zip {dir1}', desc:{zh:'递归把目录压缩为 zip 包。', en:'Recursively compress a directory into a zip archive.'}, tags:{zh:['zip','压缩','打包'], en:['zip','compress','archive']} },
+  { cat:'archive', title:{zh:'解压 zip', en:'Extract zip'}, cmd:'unzip {dir1}/{file}.zip -d {dir2}', desc:{zh:'解压 zip 包到指定目标目录。', en:'Extract a zip archive into the specified target directory.'}, tags:{zh:['unzip','解压'], en:['unzip','extract']} },
+
+  { cat:'text', title:{zh:'查看文件全部内容', en:'Show entire file'}, cmd:'cat {dir1}/{file}', desc:{zh:'输出文件全部内容到终端。', en:'Output the entire contents of the file to the terminal.'}, tags:{zh:['cat','查看','内容'], en:['cat','view','content']} },
+  { cat:'text', title:{zh:'分页查看文件', en:'Page through a file'}, cmd:'less {dir1}/{file}', desc:{zh:'分页浏览大文件，支持上下翻页与搜索。', en:'Browse large files page by page, with scrolling and search.'}, tags:{zh:['less','分页','查看'], en:['less','paging','view']} },
+  { cat:'text', title:{zh:'查看文件头部 N 行', en:'Show first N lines'}, cmd:'head -n 20 {dir1}/{file}', desc:{zh:'显示文件前 20 行。', en:'Display the first 20 lines of the file.'}, tags:{zh:['head','头部','行'], en:['head','first lines']} },
+  { cat:'text', title:{zh:'实时跟踪文件尾部', en:'Follow file tail in real time'}, cmd:'tail -f {dir1}/{file}', desc:{zh:'持续监视文件新增内容，常用于查看日志。', en:'Continuously monitor newly appended content, commonly used for logs.'}, tags:{zh:['tail','日志','跟踪'], en:['tail','log','follow']} },
+  { cat:'text', title:{zh:'统计行数 / 词数 / 字节', en:'Count lines / words / bytes'}, cmd:'wc -l {dir1}/{file}', desc:{zh:'统计文件的行数（-l）、词数与字节数。', en:'Count lines (-l), words, and bytes of the file.'}, tags:{zh:['wc','统计','行数'], en:['wc','count','lines']} },
+  { cat:'text', title:{zh:'排序并去重', en:'Sort and deduplicate'}, cmd:'sort {dir1}/{file} | uniq', desc:{zh:'对文件内容排序后去除相邻重复行。', en:'Sort the file contents and remove adjacent duplicate lines.'}, tags:{zh:['sort','uniq','去重'], en:['sort','uniq','deduplicate']} },
+  { cat:'text', title:{zh:'按分隔符提取列', en:'Extract columns by delimiter'}, cmd:'cut -d: -f1 {dir1}/{file}', desc:{zh:'以冒号为分隔符提取第一列内容。', en:'Extract the first column using colon as the delimiter.'}, tags:{zh:['cut','列','提取'], en:['cut','column','extract']} },
+  { cat:'text', title:{zh:'批量替换文本（原地）', en:'Replace text in place'}, cmd:"sed -i 's/旧词/新词/g' {dir1}/{file}", desc:{zh:'在文件内全局替换「旧词」为「新词」。', en:'Globally replace "old word" with "new word" in the file.'}, tags:{zh:['sed','替换','编辑'], en:['sed','replace','edit']}, danger:true },
+  { cat:'text', title:{zh:'对比两个文件差异', en:'Compare two files'}, cmd:'diff {dir1}/{file} {dir2}/{file}', desc:{zh:'逐行比较两个文件的不同之处。', en:'Compare two files line by line.'}, tags:{zh:['diff','对比','差异'], en:['diff','compare','difference']} },
+
+  { cat:'perm', title:{zh:'赋予可执行权限', en:'Make executable'}, cmd:'chmod +x {dir1}/{file}', desc:{zh:'给脚本 / 二进制文件添加可执行权限。', en:'Add execute permission to a script / binary file.'}, tags:{zh:['chmod','权限','执行'], en:['chmod','permission','execute']} },
+  { cat:'perm', title:{zh:'递归设置目录权限', en:'Set directory permissions recursively'}, cmd:'chmod -R 755 {dir1}', desc:{zh:'递归设置目录及其内容权限为 755。', en:'Recursively set permissions of the directory and its contents to 755.'}, tags:{zh:['chmod','递归','权限'], en:['chmod','recursive','permission']} },
+  { cat:'perm', title:{zh:'修改文件所有者', en:'Change file owner'}, cmd:'sudo chown user:group {dir1}/{file}', desc:{zh:'用管理员权限修改文件所属用户与用户组。', en:'Change the owning user and group of a file with admin privileges.'}, tags:{zh:['chown','所有者','用户组'], en:['chown','owner','group']} },
+  { cat:'perm', title:{zh:'提权执行命令', en:'Run command with sudo'}, cmd:'sudo {run} {dir1}/{file}', desc:{zh:'以 root 权限运行当前语言的脚本。', en:"Run the current language's script with root privileges."}, tags:{zh:['sudo','提权','管理员'], en:['sudo','root','admin']} },
+
+  { cat:'process', title:{zh:'查找相关进程', en:'Find related processes'}, cmd:'ps aux | grep {lang}', desc:{zh:'列出进程并过滤出与当前语言 / 程序相关的进程。', en:'List processes and filter those related to the current language / program.'}, tags:{zh:['ps','进程','grep'], en:['ps','process','grep']} },
+  { cat:'process', title:{zh:'实时资源监控', en:'Real-time resource monitor'}, cmd:'top', desc:{zh:'动态查看 CPU、内存占用与进程列表（q 退出）。', en:'Dynamically view CPU, memory usage, and process list (press q to quit).'}, tags:{zh:['top','监控','CPU','内存'], en:['top','monitor','cpu','memory']} },
+  { cat:'process', title:{zh:'强制结束进程', en:'Force kill a process'}, cmd:'kill -9 <PID>', desc:{zh:'按进程号强制终止指定进程。', en:'Forcefully terminate the specified process by PID.'}, tags:{zh:['kill','结束','进程'], en:['kill','terminate','process']}, danger:true },
+  { cat:'process', title:{zh:'后台运行并脱离终端', en:'Run in background detached'}, cmd:'nohup {run} {dir1}/{file} &', desc:{zh:'后台运行脚本，关闭终端后进程不中断，输出写入 nohup.out。', en:'Run the script in the background so it survives terminal close; output goes to nohup.out.'}, tags:{zh:['nohup','后台','&'], en:['nohup','background','detach']} },
+  { cat:'process', title:{zh:'查看内存使用', en:'Show memory usage'}, cmd:'free -h', desc:{zh:'以易读格式查看系统内存与交换分区占用。', en:'View system memory and swap usage in human-readable format.'}, tags:{zh:['free','内存'], en:['free','memory']} },
+  { cat:'process', title:{zh:'查看磁盘分区占用', en:'Show disk usage'}, cmd:'df -h', desc:{zh:'查看各磁盘分区的容量、已用与可用空间。', en:'View capacity, used, and available space of each disk partition.'}, tags:{zh:['df','磁盘','空间'], en:['df','disk','space']} },
+
+  { cat:'network', title:{zh:'查看本机 IP 地址', en:'Show local IP addresses'}, cmd:'ip addr', desc:{zh:'列出所有网卡的 IP 地址与网络状态。', en:'List IP addresses and network status of all interfaces.'}, tags:{zh:['ip','地址','网卡'], en:['ip','address','interface']} },
+  { cat:'network', title:{zh:'测试网络连通性', en:'Test network connectivity'}, cmd:'ping 8.8.8.8', desc:{zh:'向目标地址发送 ICMP 包测试连通性（Ctrl+C 停止）。', en:'Send ICMP packets to the target to test connectivity (Ctrl+C to stop).'}, tags:{zh:['ping','连通'], en:['ping','connectivity']} },
+  { cat:'network', title:{zh:'wget 下载文件', en:'Download with wget'}, cmd:'wget -O {dir2}/{file} <URL>', desc:{zh:'从指定 URL 下载文件并保存到目标目录。', en:'Download a file from a URL and save it to the target directory.'}, tags:{zh:['wget','下载'], en:['wget','download']} },
+  { cat:'network', title:{zh:'curl 请求 / 下载', en:'curl request / download'}, cmd:'curl -O {dir1}/{file}', desc:{zh:'发起 HTTP 请求；-O 按原名保存远程文件。', en:'Make an HTTP request; -O saves the remote file under its original name.'}, tags:{zh:['curl','请求','下载'], en:['curl','request','download']} },
+  { cat:'network', title:{zh:'查看监听端口', en:'Show listening ports'}, cmd:'ss -tlnp', desc:{zh:'列出 TCP 监听端口及对应进程。', en:'List TCP listening ports and their processes.'}, tags:{zh:['ss','端口','监听','netstat'], en:['ss','port','listen','netstat']} },
+  { cat:'network', title:{zh:'scp 远程拷贝文件', en:'Remote copy with scp'}, cmd:'scp {dir1}/{file} user@host:{dir2}/', desc:{zh:'通过 SSH 在本地与远程主机之间复制文件。', en:'Copy files between local and remote hosts over SSH.'}, tags:{zh:['scp','远程','复制'], en:['scp','remote','copy']} },
+  { cat:'network', title:{zh:'rsync 同步目录', en:'Sync directories with rsync'}, cmd:'rsync -avz {dir1}/ {dir2}/', desc:{zh:'增量同步两个目录，保留属性并压缩传输。', en:'Incrementally sync two directories, preserving attributes and compressing transfers.'}, tags:{zh:['rsync','同步','备份'], en:['rsync','sync','backup']} },
+  { cat:'network', title:{zh:'SSH 登录远程主机', en:'SSH into remote host'}, cmd:'ssh user@host', desc:{zh:'通过 SSH 连接到远程服务器。', en:'Connect to a remote server over SSH.'}, tags:{zh:['ssh','远程','登录'], en:['ssh','remote','login']} },
+
+  { cat:'dev', title:{zh:'运行当前语言脚本', en:'Run current language script'}, cmd:'{run} {dir1}/{file}', desc:{zh:'用对应解释器 / 运行器执行源文件。', en:'Execute the source file with the corresponding interpreter / runner.'}, tags:{zh:['run','运行','执行'], en:['run','execute']} },
+  { cat:'dev', title:{zh:'编译 C 程序', en:'Compile C program'}, cmd:'gcc {dir1}/{file} -o {dir2}/main', desc:{zh:'用 gcc 编译 C 源文件，输出可执行文件 main。', en:'Compile a C source file with gcc, producing executable main.'}, tags:{zh:['gcc','编译','C'], en:['gcc','compile','c']} },
+  { cat:'dev', title:{zh:'编译 C++ 程序', en:'Compile C++ program'}, cmd:'g++ {dir1}/{file} -o {dir2}/main', desc:{zh:'用 g++ 编译 C++ 源文件，输出可执行文件 main。', en:'Compile a C++ source file with g++, producing executable main.'}, tags:{zh:['g++','编译','C++'], en:['g++','compile','cpp']} },
+  { cat:'dev', title:{zh:'Python 安装依赖包', en:'Install Python package'}, cmd:'pip install {file}', desc:{zh:'用 pip 安装指定的 Python 包（建议进入虚拟环境）。', en:'Install the specified Python package with pip (a virtual environment is recommended).'}, tags:{zh:['pip','安装','依赖'], en:['pip','install','dependency']} },
+  { cat:'dev', title:{zh:'Go 直接运行源码', en:'Run Go source directly'}, cmd:'go run {dir1}/{file}', desc:{zh:'编译并直接运行 Go 源文件。', en:'Compile and run a Go source file directly.'}, tags:{zh:['go','运行'], en:['go','run']} },
+  { cat:'dev', title:{zh:'Node 运行 JS 脚本', en:'Run JS with Node'}, cmd:'node {dir1}/{file}', desc:{zh:'用 Node.js 执行 JavaScript 文件。', en:'Execute a JavaScript file with Node.js.'}, tags:{zh:['node','js','运行'], en:['node','js','run']} },
+
+  { cat:'git', title:{zh:'克隆远程仓库', en:'Clone remote repository'}, cmd:'git clone <URL> {dir2}', desc:{zh:'把远程仓库克隆到目标目录。', en:'Clone a remote repository into the target directory.'}, tags:{zh:['git','clone','克隆'], en:['git','clone']} },
+  { cat:'git', title:{zh:'查看工作区状态', en:'Show working tree status'}, cmd:'git status', desc:{zh:'查看当前分支改动、暂存与未跟踪文件。', en:'View current branch changes, staged files, and untracked files.'}, tags:{zh:['git','status','状态'], en:['git','status','state']} },
+  { cat:'git', title:{zh:'暂存并提交', en:'Stage and commit'}, cmd:'git add . && git commit -m "message"', desc:{zh:'暂存全部改动并提交，message 处填写提交说明。', en:'Stage all changes and commit; replace message with your commit message.'}, tags:{zh:['git','add','commit','提交'], en:['git','add','commit']} },
+  { cat:'git', title:{zh:'推送到远程分支', en:'Push to remote branch'}, cmd:'git push', desc:{zh:'把本地提交推送到已配置的远程分支。', en:'Push local commits to the configured remote branch.'}, tags:{zh:['git','push','推送'], en:['git','push']} },
+  { cat:'git', title:{zh:'拉取远程更新', en:'Pull remote updates'}, cmd:'git pull', desc:{zh:'拉取远程分支最新提交并合并到本地。', en:'Fetch the latest commits from the remote branch and merge them locally.'}, tags:{zh:['git','pull','拉取'], en:['git','pull']} },
+  { cat:'git', title:{zh:'查看提交日志', en:'Show commit log'}, cmd:'git log --oneline', desc:{zh:'以单行简洁形式查看提交历史。', en:'View commit history in a compact one-line format.'}, tags:{zh:['git','log','历史'], en:['git','log','history']} },
+
+  { cat:'system', title:{zh:'查看内核 / 系统信息', en:'Show kernel / system info'}, cmd:'uname -a', desc:{zh:'输出内核版本、架构与操作系统等完整信息。', en:'Output full information such as kernel version, architecture, and OS.'}, tags:{zh:['uname','系统','内核'], en:['uname','system','kernel']} },
+  { cat:'system', title:{zh:'当前登录用户', en:'Current user'}, cmd:'whoami', desc:{zh:'显示当前生效的用户名。', en:'Show the currently effective username.'}, tags:{zh:['whoami','用户'], en:['whoami','user']} },
+  { cat:'system', title:{zh:'查看当前时间', en:'Show current time'}, cmd:'date', desc:{zh:'显示系统当前日期与时间。', en:"Display the system's current date and time."}, tags:{zh:['date','时间'], en:['date','time']} },
+  { cat:'system', title:{zh:'查看环境变量', en:'Show environment variables'}, cmd:'env', desc:{zh:'列出当前 shell 的全部环境变量。', en:'List all environment variables of the current shell.'}, tags:{zh:['env','环境变量'], en:['env','environment']} },
+  { cat:'system', title:{zh:'查看历史命令', en:'Show command history'}, cmd:'history', desc:{zh:'列出当前会话执行过的命令历史。', en:'List the command history of the current session.'}, tags:{zh:['history','历史'], en:['history','history']} },
+  { cat:'system', title:{zh:'查看当前 Shell', en:'Show current shell'}, cmd:'echo $SHELL', desc:{zh:'输出当前默认 Shell 的路径。', en:'Output the path of the current default shell.'}, tags:{zh:['echo','shell'], en:['echo','shell']} }
+];
+
+const LANG_KEY = 'linux-helper-lang';
+const FAV_KEY = 'linux-helper-favorites';
+const langSel = document.getElementById('lang');
+
+let lang = 'zh';
+try{
+  const savedLang = localStorage.getItem(LANG_KEY);
+  if(savedLang === 'zh' || savedLang === 'en') lang = savedLang;
+}catch(e){}
+
+let favorites = loadFavorites();
+saveFavorites();
+
+function loadFavorites(){
+  try{
+    const raw = localStorage.getItem(FAV_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    const set = new Set(Array.isArray(arr) ? arr : []);
+    const legacyMap = new Map(COMMANDS.map(c => [c.title.zh, c.cmd]));
+    const out = new Set();
+    for(const v of set){
+      out.add(legacyMap.has(v) ? legacyMap.get(v) : v);
+    }
+    return out;
+  }catch(e){
+    return new Set();
+  }
+}
+
+function saveFavorites(){
+  try{
+    localStorage.setItem(FAV_KEY, JSON.stringify(Array.from(favorites)));
+  }catch(e){}
+}
+
+let activeCat = 'all';
+let keyword = '';
+let currentList = [];
+
+const grid = document.getElementById('grid');
+const empty = document.getElementById('empty');
+const countEl = document.getElementById('count');
+const catsEl = document.getElementById('cats');
+const paramsToggle = document.getElementById('paramsToggle');
+const paramsInner = document.getElementById('paramsInner');
+const filterToggle = document.getElementById('filterToggle');
+const filterBody = document.getElementById('filterBody');
+
+function T(){
+  return I18N[lang];
+}
+
+function langConf(){
+  const opt = langSel.options[langSel.selectedIndex];
+  return { ext: opt.dataset.ext || '', run: opt.dataset.run || '' };
+}
+
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function fillTemplate(tpl){
+  const c = langConf();
+  const vals = {
+    dir1: document.getElementById('dir1').value.trim() || '.',
+    dir2: document.getElementById('dir2').value.trim() || '.',
+    file: document.getElementById('file').value.trim() || '<file>',
+    lang: langSel.value,
+    ext:  c.ext || '<ext>',
+    run:  c.run || '<run>'
+  };
+  let html = esc(tpl);
+  for(const [k,v] of Object.entries(vals)){
+    const re = new RegExp('\\{'+k+'\\}','g');
+    html = html.replace(re, () => `<span class="ph">${esc(v)}</span>`);
+  }
+  return html;
+}
+
+function catLabel(key){
+  const f = CATEGORIES.find(c => c.key === key);
+  return f ? f.label[lang] : key;
+}
+
+function applyStaticText(){
+  const t = T();
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  document.title = t.title;
+  document.getElementById('appTitle').textContent = t.heading;
+  document.getElementById('appSubtitle').textContent = t.subtitle;
+  document.getElementById('paramsTitle').textContent = t.params;
+  document.getElementById('dir1Label').textContent = t.dir1Label;
+  document.getElementById('dir2Label').textContent = t.dir2Label;
+  document.getElementById('fileLabel').textContent = t.fileLabel;
+  document.getElementById('langLabel').textContent = t.langLabel;
+  document.getElementById('hintDir1').textContent = t.hintDir1;
+  document.getElementById('hintDir2').textContent = t.hintDir2;
+  document.getElementById('hintFile').textContent = t.hintFile;
+  document.getElementById('hintLang').textContent = t.hintLang;
+  document.getElementById('search').placeholder = t.searchPlaceholder;
+  document.getElementById('footer').textContent = t.footer;
+  empty.textContent = t.empty;
+  langSel.querySelector('option[value="shell"]').textContent = t.langShell;
+  langSel.querySelector('option[value="none"]').textContent = t.langNone;
+
+  const paramsHidden = paramsInner.classList.contains('hidden');
+  paramsToggle.textContent = paramsHidden ? t.expand : t.collapse;
+  const filterHidden = filterBody.classList.contains('hidden');
+  filterToggle.textContent = filterHidden ? t.filterExpand : t.filterCollapse;
+}
+
+function renderCats(){
+  const t = T();
+  const favLabel = favorites.size ? t.favWithCount(favorites.size) : t.fav;
+  const all = [{ key:'all', label:t.all }, { key:'fav', label:favLabel }]
+    .concat(CATEGORIES.map(c => ({ key:c.key, label:c.label[lang] })));
+  catsEl.innerHTML = all.map(c =>
+    `<button class="cat-btn ${activeCat === c.key ? 'active' : ''}" data-cat="${c.key}" type="button">${esc(c.label)}</button>`
+  ).join('');
+}
+
+function filtered(){
+  const kw = keyword.trim().toLowerCase();
+  return COMMANDS.filter(cmd => {
+    if(activeCat === 'fav'){
+      if(!favorites.has(cmd.cmd)) return false;
+    }else if(activeCat !== 'all' && cmd.cat !== activeCat){
+      return false;
+    }
+    if(!kw) return true;
+    const cat = CATEGORIES.find(c => c.key === cmd.cat);
+    const hay = [
+      cmd.title.zh, cmd.title.en,
+      cmd.desc.zh, cmd.desc.en,
+      cat ? cat.label.zh : '', cat ? cat.label.en : '',
+      ...cmd.tags.zh, ...cmd.tags.en
+    ].join(' ').toLowerCase();
+    return hay.includes(kw);
+  });
+}
+
+function render(){
+  const t = T();
+  renderCats();
+  currentList = filtered();
+  countEl.textContent = t.count(currentList.length);
+  empty.style.display = currentList.length ? 'none' : 'block';
+
+  grid.innerHTML = currentList.map((cmd, i) => {
+    const on = favorites.has(cmd.cmd);
+    return `
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">${esc(cmd.title[lang])}</span>
+        <div class="card-actions">
+          ${cmd.danger
+            ? `<span class="badge-danger">${esc(t.danger)}</span>`
+            : `<span class="card-cat">${esc(catLabel(cmd.cat))}</span>`}
+          <button class="star-btn${on ? ' on' : ''}" data-i="${i}" type="button" title="${on ? t.starOn : t.starOff}">★</button>
+        </div>
+      </div>
+      <div class="card-desc">${esc(cmd.desc[lang])}</div>
+      <div class="cmd">${fillTemplate(cmd.cmd)}</div>
+      <div class="card-foot">
+        <div class="tags">${cmd.tags[lang].map(tag => `<span class="tag">${esc(tag)}</span>`).join('')}</div>
+        <button class="copy-btn" data-i="${i}" type="button">${esc(t.copy)}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function copyCommand(cmd, btn){
+  const c = langConf();
+  const vals = {
+    dir1: document.getElementById('dir1').value.trim() || '.',
+    dir2: document.getElementById('dir2').value.trim() || '.',
+    file: document.getElementById('file').value.trim() || '<file>',
+    lang: langSel.value,
+    ext: c.ext || '',
+    run: c.run || ''
+  };
+  let text = cmd.cmd;
+  for(const [k,v] of Object.entries(vals)){
+    text = text.replace(new RegExp('\\{'+k+'\\}','g'), () => v);
+  }
+  copyText(text, btn);
+}
+
+function copyText(text, btn){
+  const done = () => {
+    btn.classList.add('ok');
+    btn.textContent = T().copied;
+    setTimeout(() => {
+      btn.classList.remove('ok');
+      btn.textContent = T().copy;
+    }, 1500);
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(fallback);
+  }else{
+    fallback();
+  }
+  function fallback(){
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try{ document.execCommand('copy'); done(); }catch(e){}
+    document.body.removeChild(ta);
+  }
+}
+
+grid.addEventListener('click', e => {
+  const star = e.target.closest('.star-btn');
+  if(star){
+    const cmd = currentList[Number(star.dataset.i)];
+    if(!cmd) return;
+    if(favorites.has(cmd.cmd)) favorites.delete(cmd.cmd);
+    else favorites.add(cmd.cmd);
+    saveFavorites();
+    render();
+    return;
+  }
+  const copyBtn = e.target.closest('.copy-btn');
+  if(copyBtn){
+    const cmd = currentList[Number(copyBtn.dataset.i)];
+    if(cmd) copyCommand(cmd, copyBtn);
+  }
+});
+
+catsEl.addEventListener('click', e => {
+  const btn = e.target.closest('.cat-btn');
+  if(!btn) return;
+  activeCat = btn.dataset.cat;
+  render();
+});
+
+['dir1','dir2','file','lang'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('input', render);
+  el.addEventListener('change', render);
+});
+
+document.getElementById('search').addEventListener('input', e => {
+  keyword = e.target.value;
+  render();
+});
+
+paramsToggle.addEventListener('click', () => {
+  const collapsed = paramsInner.classList.toggle('hidden');
+  paramsToggle.textContent = collapsed ? T().expand : T().collapse;
+  paramsToggle.setAttribute('aria-expanded', String(!collapsed));
+});
+
+filterToggle.addEventListener('click', () => {
+  const collapsed = filterBody.classList.toggle('hidden');
+  filterToggle.textContent = collapsed ? T().filterExpand : T().filterCollapse;
+  filterToggle.setAttribute('aria-expanded', String(!collapsed));
+});
+
+document.querySelectorAll('.lang-btn').forEach(btn => {
+  btn.classList.toggle('active', btn.dataset.lang === lang);
+  btn.addEventListener('click', () => {
+    lang = btn.dataset.lang;
+    try{ localStorage.setItem(LANG_KEY, lang); }catch(e){}
+    document.querySelectorAll('.lang-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.lang === lang);
+    });
+    applyStaticText();
+    render();
+  });
+});
+
+applyStaticText();
+render();
+</script>
+</body>
+</html>
